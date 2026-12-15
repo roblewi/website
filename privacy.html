@@ -40,16 +40,13 @@
 
   <section class="panel" style="margin-top:1rem">
     <h1 class="glitch" data-text="privacy">privacy</h1>
-    <p>i count visits without cookies. you can <a id="notrack" href="?notrack">opt out</a> in this browser. i also skip visits when your browser sends do not track or global privacy control.</p>
-    <h2>what i count</h2>
-    <p>i keep daily totals for pages, countries, and referrals from a few sites like google and linkedin. these are separate counts. i don't keep a list of which pages you visited or which poems you read.</p>
-    <p>to estimate daily visitors, the counter combines your ip address and browser information with a random value that changes each day. it keeps a temporary hash until the daily reset. the totals stay. the counter doesn't save the ip address itself.</p>
-    <h2>what stays in your browser</h2>
-    <p>your preferences, opt-out choice, achievements, and saved crosswords stay in this browser. clearing site data removes them. words you type on the split-flap board are looked up locally.</p>
-    <p>the pendulum can use your latitude if you ask it to. that reading stays on the page. if you set the latitude by hand, the site remembers it.</p>
-    <h2>the visitor map</h2>
-    <p>adding a city is optional. the city and any display name you enter are public. the map also records the country and time of submission and uses a temporary address hash to limit repeat submissions. <a href="/contact">contact me</a> if you'd like an entry removed.</p>
-    <p class="meta">github pages hosts the site. cloudflare runs the counter and visitor map.</p>
+    <p>i use cookieless analytics to count page views and estimate daily visitors. i also count visits by country and referring site. the counter uses a daily salted hash of your ip address and browser information and doesn't store raw ip addresses.</p>
+    <p><a id="notrack" href="?notrack">opt out of analytics</a></p>
+    <h2>local storage</h2>
+    <p>preferences, achievements, and crossword progress are stored locally in your browser.</p>
+    <h2>visitor map</h2>
+    <p>submitted cities and optional display names are public. <a href="/contact">contact me</a> if you'd like an entry removed.</p>
+    <p class="meta">hosted on github pages and cloudflare.</p>
   </section>
   <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
   </main>
