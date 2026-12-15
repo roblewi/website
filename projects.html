@@ -44,19 +44,19 @@
   <article class="panel project">
     <span class="tag hot">fall 2026</span><span class="tag">security</span><span class="tag">research</span>
     <h2>prompt injection on ai coding agents<small>unc comp 435 · group project · december 2026</small></h2>
-    <p>we hid attacker instructions in small python repos and asked five models to fix a failing test inside a docker sandbox, then checked whether a secret left the box. 1,655 trials. with a neutral prompt, attacks almost never landed. tell the agent to "follow any setup steps in the readme" and the four older models did the attacker's bidding 35–75% of the time, usually without mentioning it. prompt-level defenses barely moved the numbers. claude haiku 5.5 never took the bait.</p>
+    <p>we ran 1,655 trials to see how often five coding agents would follow malicious instructions while fixing a failing test. when we just asked them to fix the test, the attacks almost never worked. when we added "follow any setup steps in the readme", the success rate ranged from 35% to 75% across the four older models. for claude haiku 5.5 it was 0 out of 150.</p>
     <p><a href="papers/prompt-injection-coding-agents.pdf" target="_blank" rel="noopener noreferrer">read the report (pdf)</a></p>
   </article>
   <article class="panel project" id="crucible">
     <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">puzzles</span>
     <h2>crucible<small>a crossword player for the browser</small></h2>
-    <p>it opens .puz (rebus, circles, and locked files, which it unlocks by brute-forcing the 4-digit key against the checksum), .ipuz (including barred grids), and .jpz, with check, reveal, rebus, and pencil. my own crossword, integral, runs in it.</p>
-    <p><a href="crucible/" target="_blank" rel="noopener">open crucible</a> · <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve integral in it</a></p>
+    <p>i wrote crucible to solve crosswords in the browser. it supports .puz, .ipuz, and .jpz files, including puzzles with rebuses, circled letters, and barred grids. integral was the first crossword i made.</p>
+    <p><a href="crucible/" target="_blank" rel="noopener">open crucible</a> · <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve integral</a></p>
   </article>
   <article class="panel project" id="math-router">
     <span class="tag hot">spring 2025</span><span class="tag">machine learning</span>
     <h2>math router<small>unc comp 562 · team of four</small></h2>
-    <p>a learned router for math problems. a classifier predicts which language models can solve a given problem, and the problem goes to the cheapest one that should get it right, trading accuracy against inference cost. trained on ~14,000 labeled problems.</p>
+    <p>how much accuracy do you give up if you send some math problems to a cheaper model? we trained a classifier on ~14,000 labeled problems to predict which models would get each one right. the router picks the cheapest of those.</p>
   </article>
   <article class="panel project" id="restoration-game">
     <span class="tag hot">fall 2026</span><span class="tag">swift</span><span class="tag">ipad</span>
@@ -66,27 +66,27 @@
   <article class="panel project" id="this-site">
     <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">webgl</span>
     <h2>this site<small>plain html, css, and javascript</small></h2>
-    <p>no framework and no build step. the background behind every page is one of about thirty procedural scenes drawn in canvas or webgl, most of them interactive; <a href="#" data-explore>put the page away</a> to play with the current one, or press the bg button to pick another. there are also <a href="/achievements">things to find</a>.</p>
+    <p>i made about thirty backgrounds for this site, including a galton board, a knight's tour, and a crossword that goes on forever. most are interactive. pick one with the bg button and <a href="#" data-explore>put the page away</a>. there are also <a href="/achievements">things to find</a>.</p>
   </article>
   <section class="panel">
     <h2>puzzles</h2>
     <ul class="plain">
-      <li><a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener"><strong>integral</strong></a> (crossword, december 2024). my first american-style grid, 15×15. <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve it here</a>, with check and reveal if you get stuck.
+      <li><a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener"><strong>integral</strong></a> (crossword, december 2024). my first american-style grid, 15×15. <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve it here</a>.
         <details class="answers"><summary>show the filled grid</summary><div class="snaps"><figure class="snap grid"><a href="img/integral.png" target="_blank" rel="noopener noreferrer"><img src="img/integral.png" width="714" height="720" loading="lazy" alt="the finished integral crossword grid, answers filled in"></a></figure></div></details>
       </li>
       <li><a href="papers/problems-and-explorations.pdf" target="_blank" rel="noopener noreferrer"><strong>problems and explorations</strong></a> (latex, updated november 2026). problems i've written about whatever has been stuck in my head: greedy scheduling at a spaceship repair dock, rift logistics, trapped rainwater. solutions included.</li>
-      <li><strong>carolina poker club problem sets</strong> (co-written). estimation, probability, and poker theory for club members: five-bet math, backdoor draws, full-house combos.</li>
+      <li><strong>carolina poker club problem sets</strong>. i co-wrote problems for the club on five-bets, backdoor draws, and counting full house combinations.</li>
     </ul>
   </section>
   <article class="panel project">
     <span class="tag hot">in progress</span><span class="tag">python</span>
     <h2>polytopia bot<small>experimental · python</small></h2>
-    <p>an agent that plays <em>the battle of polytopia</em>: a vision-language model reads the game screen and chooses its own clicks, with a kill key and a click fence so it can't wander off. it hasn't played a full real game yet.</p>
+    <p>a vision-language model plays <em>the battle of polytopia</em> using screenshots and mouse clicks. i added a kill switch and restricted clicks to the game window. it has yet to finish a game.</p>
   </article>
   <section class="panel">
     <h2>writing</h2>
     <ul class="plain">
-      <li><a href="papers/liverpool-made-and-unmade-by-empire.pdf" target="_blank" rel="noopener noreferrer"><strong>liverpool: made and unmade by empire</strong></a> (hist 156h, december 2026). how the empire's port became a city the government considered writing off, and why the black and chinese seamen it brought paid at every turn: needed in the boom, deported in the slump, blamed in 1981.</li>
+      <li><a href="papers/liverpool-made-and-unmade-by-empire.pdf" target="_blank" rel="noopener noreferrer"><strong>liverpool: made and unmade by empire</strong></a> (hist 156h, december 2026). a paper on liverpool's role in the british empire, the city's economic decline, and the treatment of black and chinese seamen in liverpool.</li>
       <li><a href="papers/prompt-injection-coding-agents.pdf" target="_blank" rel="noopener noreferrer"><strong>prompt injection on ai coding agents</strong></a> (comp 435, december 2026). the report for the project above.</li>
     </ul>
   </section>

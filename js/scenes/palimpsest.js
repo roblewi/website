@@ -7,7 +7,7 @@
  * along the changed words by itself. each text, when it's done, leaves a faint trace behind.
  *
  * TEXTS holds each piece as versions, oldest first, line for line. only real drafts go here.
- * until rob's drafts arrive it carries one clearly marked sample, and says so on screen.
+ * until my drafts are in it carries one clearly marked sample, and says so on screen.
  */
 (function () {
   "use strict";
@@ -18,7 +18,7 @@
 
   const TEXTS = [
     {
-      title: "sample", note: "sample text, not rob's writing",
+      title: "sample", note: "sample text, not my writing",
       versions: [
         ["sample text: the first draft of a line", "the words that were here at first", "before anyone crossed them out"],
         ["sample text: a second draft of the line", "the words that came in their place", "after someone crossed them out"],

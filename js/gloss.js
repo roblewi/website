@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   // flap's words and equations carry their own glosses (js/flapwords.js, js/scenes/tex.js). these are
-  // the rest: words that can be typed but are kept off the board (some are from rob's poems, some are
+  // the rest: words that can be typed but are kept off the board (some are from my poems, some are
   // longing words the board has enough of)
   const G = {
     "sehnsucht": "german · a deep, wistful longing",

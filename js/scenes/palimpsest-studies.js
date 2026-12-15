@@ -21,7 +21,7 @@
  *   c  frottage: older drafts are indentations; rubbing lays graphite that leaves them pale,
  *      and a raking light that follows the pointer catches the grooves
  *
- * temporary text, until rob's own: emily dickinson, "safe in their alabaster chambers".
+ * temporary text, until my own: emily dickinson, "safe in their alabaster chambers".
  *   - c. 1859, fascicle 6; printed as "the sleeping", springfield daily republican, 1 march 1862
  *   - 1861, the version with "grand go the years", sent to susan dickinson; susan's reply
  *   - fascicle 10, 1861-62: alternative second stanzas ("springs — shake the seals —"), marked x

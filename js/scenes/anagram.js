@@ -30,7 +30,7 @@
     return { at, n: x };
   }
   const scene = {
-    preview: true,   // parked (rob, 2026-12-14): only ?bg=anagram reaches it
+    preview: true,   // parked (2026-12-14): only ?bg=anagram reaches it
     accent: "#ff9fb2", bg: BG,
     // a new window size: the same phrases mid-flight, their rows re-spaced (a switch between wide and
     // narrow changes how many rows there are, so that one starts over)

@@ -502,7 +502,7 @@
       } };
     },
     // verse: a brush. one soft, breathy swish a word, a stroke for each part of a cjk character, no grit
-    // (rob picked it over a fountain pen, pencil, and ballpoint, 2026-12-15; "quieter"). a poem opens
+    // (picked over a fountain pen, pencil, and ballpoint, 2026-12-15; "quieter"). a poem opens
     // with the page turning
     verse(S) {
       const word = /[\p{L}\p{N}]/u, hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };

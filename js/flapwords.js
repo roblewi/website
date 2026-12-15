@@ -1,7 +1,7 @@
 /* everything flap can put on the board, with what it means: [text, gloss, tier]. the board shows
  * the text exactly as written; hovering it shows the gloss (js/gloss.js reads this list). tier 1 turns
  * up most, tier 2 is about half as common, tier 3 is rare (long phrases, things that take some reading).
- * rules: no words from rob's poems, every entry glossed, not too many longing words, no "мы",
+ * rules: no words from my poems, every entry glossed, not too many longing words, no "мы",
  * romanization for anything not in latin or cyrillic letters, and stress marks on russian.
  * the equations are in scripts/flap-math.cjs (typeset into js/scenes/tex.js). */
 (function () {
