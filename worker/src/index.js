@@ -20,7 +20,7 @@ import { DurableObject } from "cloudflare:workers";
 import GAZ from "../cities.txt";
 import ADMIN from "./admin.html";
 import STATS from "./stats.html";
-import { Stats, cleanPath, cleanRef, cleanTag, device, isBot } from "./stats.js";
+import { Stats, cleanBack, cleanPath, cleanRef, cleanTag, device, isBot } from "./stats.js";
 export { Stats };
 
 const ORIGINS = [/^https:\/\/(www\.)?roblewi\.com$/, /^https:\/\/roblewi\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
@@ -142,7 +142,7 @@ export default {
       await stats.view({
         id: b.id, path, ref: cleanRef(b.r), via: cleanPath(b.via) || "", tag: cleanTag(b.tag),
         country: clip(cf.country, 2), region: clip(cf.region, 60), city: clip(cf.city, 60), network: clip(cf.asOrganization, 80),
-        kind: d.kind, browser: d.browser, os: d.os,
+        kind: d.kind, browser: d.browser, os: d.os, back: cleanBack(b.b),
       }, req.headers.get("CF-Connecting-IP") || "?", ua);
       return ok;
     }

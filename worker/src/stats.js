@@ -8,14 +8,18 @@
  *   GET  /admin/stats?days=30   the numbers behind it (Authorization: Bearer <ADMIN_KEY>)
  *
  * a "visitor" is a hash of (address, browser, today's random salt). the salt lives one day and is
- * then deleted, so the hashes can't be reversed into addresses or linked across days. from the
+ * then deleted, so the hashes can't be reversed into addresses or linked across days. a "person"
+ * is counted from `back`: js/stats.js keeps the date of the browser's last visit in localStorage
+ * (no id) and sends how many days ago that was (-1 for a first visit, stored as NEW). a visitor's
+ * day counts as a new person in a date range when their previous visit falls before the range,
+ * so people in a range = visitor-days whose largest `back` reaches past the range's first day. from the
  * request itself: country, region, city, and network (the isp or company that owns the address,
  * cloudflare's asOrganization), plus device and browser from the user agent. rows older than
  * KEEP_DAYS are dropped; the per-day totals in `daily` are kept.
  */
 import { DurableObject } from "cloudflare:workers";
 
-const KEEP_DAYS = 400, PER_VISITOR_DAY = 300;
+const KEEP_DAYS = 400, PER_VISITOR_DAY = 300, NEW = 100000;
 const BOTS = /bot|crawl|spider|slurp|scrap|headless|phantom|puppeteer|playwright|lighthouse|preview|facebookexternalhit|embedly|curl|wget|python|go-http|java\//i;
 
 const day = (t) => new Date(t).toISOString().slice(0, 10);
@@ -47,6 +51,11 @@ export function device(ua) {
   const os = /iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "windows" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /CrOS/.test(ua) ? "chromeos" : /Linux/.test(ua) ? "linux" : "other";
   return { kind, browser, os };
 }
+// days since the browser's last visit: -1 (first visit) becomes NEW, junk becomes null (unknown)
+export function cleanBack(b) {
+  if (b === -1) return NEW;
+  return Number.isInteger(b) && b >= 0 && b <= 3650 ? b : null;
+}
 export const isBot = (ua) => !ua || BOTS.test(ua);
 
 async function hash(s) {
@@ -65,6 +74,10 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE INDEX IF NOT EXISTS views_at ON views (at)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS views_visitor ON views (visitor, day, path)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS daily (day TEXT, path TEXT, views INTEGER, visitors INTEGER, PRIMARY KEY (day, path))`);
+    // added later: days since the browser's last visit (NEW for a first visit), and first visits per day
+    const cols = (t) => this.sql.exec(`PRAGMA table_info(${t})`).toArray().map((c) => c.name);
+    if (!cols("views").includes("back")) this.sql.exec(`ALTER TABLE views ADD COLUMN back INTEGER`);
+    if (!cols("daily").includes("fresh")) this.sql.exec(`ALTER TABLE daily ADD COLUMN fresh INTEGER NOT NULL DEFAULT 0`);
   }
   saltFor(today) {
     const r = this.sql.exec(`SELECT s FROM salt WHERE day = ?`, today).toArray()[0];
@@ -82,13 +95,16 @@ export class Stats extends DurableObject {
     if (this.sql.exec(`SELECT 1 FROM views WHERE id = ?`, v.id).toArray().length) return false;
     const firstToday = !this.sql.exec(`SELECT 1 FROM views WHERE visitor = ? AND day = ? LIMIT 1`, visitor, today).toArray().length;
     const fresh = !this.sql.exec(`SELECT 1 FROM views WHERE visitor = ? AND day = ? AND path = ? LIMIT 1`, visitor, today, v.path).toArray().length;
-    this.sql.exec(`INSERT INTO views VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, '')`,
-      v.id, now, today, v.path, visitor, v.ref, v.via, v.tag, v.country, v.region, v.city, v.network, v.kind, v.browser, v.os);
-    this.sql.exec(`INSERT INTO daily VALUES (?, ?, 1, ?) ON CONFLICT (day, path) DO UPDATE SET views = views + 1, visitors = visitors + ?`,
+    // a first visit to the site, counted once even if the browser opens several pages at once
+    const isNew = v.back === NEW && !this.sql.exec(`SELECT 1 FROM views WHERE visitor = ? AND day = ? AND back = ? LIMIT 1`, visitor, today, NEW).toArray().length ? 1 : 0;
+    this.sql.exec(`INSERT INTO views (id, at, day, path, visitor, ref, via, tag, country, region, city, network, device, browser, os, secs, depth, poems, back)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, '', ?)`,
+      v.id, now, today, v.path, visitor, v.ref, v.via, v.tag, v.country, v.region, v.city, v.network, v.kind, v.browser, v.os, v.back ?? null);
+    this.sql.exec(`INSERT INTO daily (day, path, views, visitors) VALUES (?, ?, 1, ?) ON CONFLICT (day, path) DO UPDATE SET views = views + 1, visitors = visitors + ?`,
       today, v.path, fresh ? 1 : 0, fresh ? 1 : 0);
     // path "*" is the whole site, so a visitor who opens five pages counts once a day there
-    this.sql.exec(`INSERT INTO daily VALUES (?, '*', 1, ?) ON CONFLICT (day, path) DO UPDATE SET views = views + 1, visitors = visitors + ?`,
-      today, firstToday ? 1 : 0, firstToday ? 1 : 0);
+    this.sql.exec(`INSERT INTO daily (day, path, views, visitors, fresh) VALUES (?, '*', 1, ?, ?) ON CONFLICT (day, path) DO UPDATE SET views = views + 1, visitors = visitors + ?, fresh = fresh + ?`,
+      today, firstToday ? 1 : 0, isNew, firstToday ? 1 : 0, isNew);
     return true;
   }
   end(id, secs, depth, poems) {
@@ -104,6 +120,13 @@ export class Stats extends DurableObject {
     const top = (col, where, ...a) => q(`SELECT ${col} AS k, COUNT(*) AS views, COUNT(DISTINCT visitor || day) AS visitors FROM views
       WHERE at >= ? AND ${col} != '' ${where} GROUP BY ${col} ORDER BY visitors DESC, views DESC LIMIT 25`, since, ...a);
     const series = (where, ...a) => q(`SELECT day, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors FROM views WHERE day >= ? ${where} GROUP BY day ORDER BY day`, sinceDay, ...a);
+    // one row per visitor-day that reported `back`, with the largest gap that day (the first page
+    // of the day carries the gap since the last visit; later pages that day say 0)
+    const vd = `SELECT day, MAX(back) AS b FROM views WHERE day >= ? AND back IS NOT NULL GROUP BY visitor, day`;
+    const people = q(`SELECT COUNT(*) AS people, COALESCE(SUM(b >= ?), 0) AS new FROM (${vd})
+      WHERE b >= ? OR b > julianday(day) - julianday(?)`, NEW, sinceDay, NEW, sinceDay)[0];
+    people.returning = people.people - people.new;
+    const freshByDay = Object.fromEntries(q(`SELECT day, SUM(b >= ?) AS n FROM (${vd}) GROUP BY day`, NEW, sinceDay).map((r) => [r.day, r.n]));
     const poems = {};
     for (const r of q(`SELECT poems FROM views WHERE at >= ? AND poems != ''`, since))
       for (const p of r.poems.split(",")) poems[p] = (poems[p] || 0) + 1;
@@ -114,6 +137,8 @@ export class Stats extends DurableObject {
         site: q(`SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(visitors), 0) AS visitors FROM daily WHERE path = '*'`)[0],
         focus: q(`SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(visitors), 0) AS visitors FROM daily WHERE path LIKE ?`, like)[0],
         since: (q(`SELECT MIN(day) AS d FROM daily`)[0] || {}).d || null,
+        people: q(`SELECT COALESCE(SUM(fresh), 0) AS n FROM daily WHERE path = '*'`)[0].n,
+        peopleSince: (q(`SELECT MIN(day) AS d FROM views WHERE back IS NOT NULL`)[0] || {}).d || null,
       },
       writing: {
         totals: totals(W, like),
@@ -121,17 +146,19 @@ export class Stats extends DurableObject {
         poems: Object.entries(poems).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ k, n })),
         refs: top("ref", W, like),
         visits: q(`SELECT at, path, ref, via, tag, country, region, city, network, device, browser, os, secs, depth, poems,
-          (SELECT COUNT(*) FROM views w WHERE w.visitor = v.visitor AND w.day = v.day) AS pages
+          (SELECT COUNT(*) FROM views w WHERE w.visitor = v.visitor AND w.day = v.day) AS pages,
+          (SELECT MAX(back) FROM views w WHERE w.visitor = v.visitor AND w.day = v.day) AS back
           FROM views v WHERE at >= ? AND path LIKE ? ORDER BY at DESC LIMIT 200`, since, like),
       },
       site: {
         totals: totals(""),
-        series: series(""),
+        people,
+        series: series("").map((r) => ({ ...r, fresh: freshByDay[r.day] || 0 })),
         pages: top("path", ""),
         refs: top("ref", ""),
         tags: top("tag", ""),
         countries: top("country", ""),
-        cities: top("city || ', ' || country", "AND city != ''"),
+        cities: top("city || ', ' || CASE WHEN country = 'US' AND region != '' THEN region ELSE country END", "AND city != ''"),
         networks: top("network", ""),
         devices: top("device", ""),
         browsers: top("browser", ""),

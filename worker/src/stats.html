@@ -37,7 +37,9 @@
   <span id="ranges"></span> <span id="msg" class="dim"></span></p>
 <div id="out"></div>
 <p class="note">a visitor is one browser on one address for one day: the same person tomorrow counts again, and two people
-  behind one office network on the same browser count once. "network" is whoever owns the address (an isp, a university,
+  behind one office network on the same browser count once. "people" fixes the first half: each browser remembers only the
+  date of its last visit, so someone who comes back three times this month counts once. it overcounts a little (a phone and
+  a laptop are two people, and private windows or cleared browsers look new every time) and only starts on the day it went live. "network" is whoever owns the address (an isp, a university,
   sometimes a company). bots, do-not-track browsers, and anyone who has opened the site with ?notrack aren't counted.
   give someone a link with ?ref=their-name on the end and their visits show up under "links" (and on each visit).</p>
 <script>
@@ -49,6 +51,7 @@
   const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const dur = (s) => s == null ? "" : s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m " + (s % 60) + "s" : Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m";
   const place = (v) => [v.city, v.region && v.region !== v.city ? v.region : "", v.country].filter(Boolean).join(", ");
+  const before = (v) => v.back == null ? "" : v.back >= 100000 ? "first visit" : v.back === 0 ? "today" : "after " + v.back + (v.back === 1 ? " day" : " days");
   const from = (v) => [v.tag ? "link: " + v.tag : "", v.ref, v.via ? "via " + v.via : ""].filter(Boolean).join(" · ") || "direct";
 
   for (const [d, label] of RANGES) {
@@ -87,7 +90,7 @@
     const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
     pts.forEach((p, i) => {
       const g = mk("g", {}), h = (base - top) * p.views / max, bw = Math.max(1, w - 2);
-      const tip = mk("title", {}); tip.textContent = `${p.day}: ${p.visitors} visitors, ${p.views} views`;
+      const tip = mk("title", {}); tip.textContent = `${p.day}: ${p.visitors} visitors${p.fresh ? ` (${p.fresh} new)` : ""}, ${p.views} views`;
       g.append(tip, mk("rect", { class: "hit", x: i * w, y: 0, width: w, height: H }));
       if (p.views) g.append(mk("rect", { class: "bar", x: i * w + 1, y: base - h, width: bw, height: h, rx: Math.min(2, bw / 2) }));
       svg.append(g);
@@ -118,12 +121,16 @@
       { h: "when", f: (v) => when(v.at) }, { h: "where", f: place }, { h: "network", f: (v) => v.network },
       { h: "from", f: from }, { h: "device", f: (v) => v.device + " · " + v.os + " · " + v.browser },
       { h: "stayed", n: 1, f: (v) => dur(v.secs) }, { h: "read", n: 1, f: (v) => v.depth == null ? "" : v.depth + "%" },
-      { h: "poems", f: (v) => v.poems.split(",").join(", ") }, { h: "pages that day", n: 1, f: (v) => v.pages },
+      { h: "poems", f: (v) => v.poems.split(",").join(", ") }, { h: "pages that day", n: 1, f: (v) => v.pages }, { h: "back", f: before },
     ]));
     out.append(vw);
 
     out.append(el("h2", "", "whole site"));
     out.append(tiles([[S.totals.visitors, "visitors, " + range], [S.totals.views, "views, " + range], [s.allTime.site.visitors, "visitors, all time"], [s.allTime.site.views, "views, all time"]]));
+    if (s.allTime.peopleSince) {
+      out.append(el("h3", "", "different people (since " + s.allTime.peopleSince + ")"));
+      out.append(tiles([[S.people.people, "people, " + range], [S.people.new, "first time, " + range], [S.people.returning, "came back, " + range], [s.allTime.people, "people, all time"]]));
+    }
     if (days > 1) out.append(chart(S.series, days));
     const g2 = el("div", "grid");
     g2.append(counts("pages", S.pages), counts("came from", S.refs), counts("links (?ref=)", S.tags), counts("countries", S.countries),
