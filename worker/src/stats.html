@@ -110,21 +110,6 @@
     msg.textContent = s.allTime.since ? "counting since " + s.allTime.since : "nothing counted yet.";
     out.textContent = "";
 
-    out.append(el("h2", "", "writing (" + s.focus + ")"));
-    out.append(tiles([[W.totals.visitors, "visitors, " + range], [W.totals.views, "views, " + range], [s.allTime.focus.visitors, "visitors, all time"], [s.allTime.focus.views, "views, all time"]]));
-    if (days > 1) out.append(chart(W.series, days));
-    const g1 = el("div", "grid");
-    g1.append(table("poems read (on screen 8 s+)", W.poems, [{ h: "", f: (r) => r.k }, { h: "reads", n: 1, f: (r) => r.n }]), counts("came from", W.refs));
-    out.append(g1);
-    const vw = el("div", "wrap visits");
-    vw.append(table("each visit, newest first", W.visits, [
-      { h: "when", f: (v) => when(v.at) }, { h: "where", f: place }, { h: "network", f: (v) => v.network },
-      { h: "from", f: from }, { h: "device", f: (v) => v.device + " · " + v.os + " · " + v.browser },
-      { h: "stayed", n: 1, f: (v) => dur(v.secs) }, { h: "read", n: 1, f: (v) => v.depth == null ? "" : v.depth + "%" },
-      { h: "poems", f: (v) => v.poems.split(",").join(", ") }, { h: "pages that day", n: 1, f: (v) => v.pages }, { h: "back", f: before },
-    ]));
-    out.append(vw);
-
     out.append(el("h2", "", "whole site"));
     out.append(tiles([[S.totals.visitors, "visitors, " + range], [S.totals.views, "views, " + range], [s.allTime.site.visitors, "visitors, all time"], [s.allTime.site.views, "views, all time"]]));
     if (s.allTime.peopleSince) {
@@ -142,6 +127,21 @@
       { h: "from", f: from }, { h: "device", f: (v) => v.device }, { h: "stayed", n: 1, f: (v) => dur(v.secs) },
     ]));
     out.append(rw);
+    out.append(el("h2", "", "writing (" + s.focus + ")"));
+    out.append(tiles([[W.totals.visitors, "visitors, " + range], [W.totals.views, "views, " + range], [s.allTime.focus.visitors, "visitors, all time"], [s.allTime.focus.views, "views, all time"]]));
+    if (days > 1) out.append(chart(W.series, days));
+    const g1 = el("div", "grid");
+    g1.append(table("poems read (on screen 8 s+)", W.poems, [{ h: "", f: (r) => r.k }, { h: "reads", n: 1, f: (r) => r.n }]), counts("came from", W.refs));
+    out.append(g1);
+    const vw = el("div", "wrap visits");
+    vw.append(table("each visit, newest first", W.visits, [
+      { h: "when", f: (v) => when(v.at) }, { h: "where", f: place }, { h: "network", f: (v) => v.network },
+      { h: "from", f: from }, { h: "device", f: (v) => v.device + " · " + v.os + " · " + v.browser },
+      { h: "stayed", n: 1, f: (v) => dur(v.secs) }, { h: "read", n: 1, f: (v) => v.depth == null ? "" : v.depth + "%" },
+      { h: "poems", f: (v) => v.poems.split(",").join(", ") }, { h: "pages that day", n: 1, f: (v) => v.pages }, { h: "back", f: before },
+    ]));
+    out.append(vw);
+
   }
   $("#go").onclick = load;
   keyEl.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
