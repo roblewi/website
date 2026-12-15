@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" data-page="projects">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>projects · robert lewison</title>
+  <meta name="description" content="projects by robert lewison: research on prompt injection in ai coding agents, a crossword, a math problem set, and earlier builds.">
+  <link rel="canonical" href="https://roblewi.com/projects">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="projects · robert lewison">
+  <meta property="og:description" content="projects by robert lewison: research on prompt injection in ai coding agents, a crossword, a math problem set, and earlier builds.">
+  <meta property="og:url" content="https://roblewi.com/projects">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+</head>
+<body data-glitch="projects|проекты|build">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]" aria-current="page">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main">
+
+  <section class="panel" style="margin-top:1rem">
+    <h1 class="glitch" data-text="projects">projects</h1>
+  </section>
+  <article class="panel project">
+    <span class="tag hot">fall 2026</span><span class="tag">security</span><span class="tag">research</span>
+    <h2>prompt injection on ai coding agents<small>unc comp 435 · group project · december 2026</small></h2>
+    <p>we hid attacker instructions in small python repos and asked five models to fix a failing test inside a docker sandbox, then checked whether a secret left the box. 1,655 trials. with a neutral prompt, attacks almost never landed. tell the agent to "follow any setup steps in the readme" and the four older models did the attacker's bidding 35–75% of the time, usually without mentioning it. prompt-level defenses barely moved the numbers. claude haiku 5.5 never took the bait.</p>
+    <p><a href="papers/prompt-injection-coding-agents.pdf" target="_blank" rel="noopener noreferrer">read the report (pdf)</a></p>
+  </article>
+  <article class="panel project" id="crucible">
+    <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">puzzles</span>
+    <h2>crucible<small>a crossword player for the browser</small></h2>
+    <p>it opens .puz (rebus, circles, and locked files, which it unlocks by brute-forcing the 4-digit key against the checksum), .ipuz (including barred grids), and .jpz, with check, reveal, rebus, and pencil. my own crossword, integral, runs in it.</p>
+    <p><a href="crucible/" target="_blank" rel="noopener">open crucible</a> · <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve integral in it</a></p>
+  </article>
+  <article class="panel project" id="math-router">
+    <span class="tag hot">spring 2025</span><span class="tag">machine learning</span>
+    <h2>math router<small>unc comp 562 · team of four</small></h2>
+    <p>a learned router for math problems. a classifier predicts which language models can solve a given problem, and the problem goes to the cheapest one that should get it right, trading accuracy against inference cost. trained on ~14,000 labeled problems.</p>
+  </article>
+  <article class="panel project" id="restoration-game">
+    <span class="tag hot">fall 2026</span><span class="tag">swift</span><span class="tag">ipad</span>
+    <h2>restoration game<small>unc comp 523 · team of three</small></h2>
+    <p>an offline ipad app in swift that teaches legal concepts to patients at broughton hospital.</p>
+  </article>
+  <article class="panel project" id="this-site">
+    <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">webgl</span>
+    <h2>this site<small>plain html, css, and javascript</small></h2>
+    <p>no framework and no build step. the background behind every page is one of about thirty procedural scenes drawn in canvas or webgl, most of them interactive; <a href="#" data-explore>put the page away</a> to play with the current one, or press the bg button to pick another. there are also <a href="/achievements">things to find</a>.</p>
+  </article>
+  <section class="panel">
+    <h2>puzzles</h2>
+    <ul class="plain">
+      <li><a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener"><strong>integral</strong></a> (crossword, december 2024). my first american-style grid, 15×15. <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve it here</a>, with check and reveal if you get stuck.
+        <details class="answers"><summary>show the filled grid</summary><div class="snaps"><figure class="snap grid"><a href="img/integral.png" target="_blank" rel="noopener noreferrer"><img src="img/integral.png" width="714" height="720" loading="lazy" alt="the finished integral crossword grid, answers filled in"></a></figure></div></details>
+      </li>
+      <li><a href="papers/problems-and-explorations.pdf" target="_blank" rel="noopener noreferrer"><strong>problems and explorations</strong></a> (latex, updated november 2026). problems i've written about whatever has been stuck in my head: greedy scheduling at a spaceship repair dock, rift logistics, trapped rainwater. solutions included.</li>
+      <li><strong>carolina poker club problem sets</strong> (co-written). estimation, probability, and poker theory for club members: five-bet math, backdoor draws, full-house combos.</li>
+    </ul>
+  </section>
+  <article class="panel project">
+    <span class="tag hot">in progress</span><span class="tag">python</span>
+    <h2>polytopia bot<small>experimental · python</small></h2>
+    <p>an agent that plays <em>the battle of polytopia</em>: a vision-language model reads the game screen and chooses its own clicks, with a kill key and a click fence so it can't wander off. it hasn't played a full real game yet.</p>
+  </article>
+  <section class="panel">
+    <h2>writing</h2>
+    <ul class="plain">
+      <li><a href="papers/liverpool-made-and-unmade-by-empire.pdf" target="_blank" rel="noopener noreferrer"><strong>liverpool: made and unmade by empire</strong></a> (hist 156h, december 2026). how the empire's port became a city the government considered writing off, and why the black and chinese seamen it brought paid at every turn: needed in the boom, deported in the slump, blamed in 1981.</li>
+      <li><a href="papers/prompt-injection-coding-agents.pdf" target="_blank" rel="noopener noreferrer"><strong>prompt injection on ai coding agents</strong></a> (comp 435, december 2026). the report for the project above.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>earlier</h2>
+    <ul class="plain">
+      <li><strong>ricesavers</strong> (hacknc 2022): rice-leaf disease classifier and flask app; infosys best junior hack.</li>
+      <li><strong>statsify</strong> (2021): co-created a discord bot for minecraft player stats, later grown to 95,000+ servers.</li>
+    </ul>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=9"></script>
+  <script src="js/glitch.js?v=43"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=9"></script>
+  <script src="js/ach.js?v=24"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="/js/stats.js?v=1" defer></script>
+</body>
+</html>

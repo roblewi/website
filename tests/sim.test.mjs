@@ -1,0 +1,294 @@
+// node --test tests/sim.test.mjs: the math backgrounds' simulations, run without a browser.
+// each scene file is loaded into a node:vm context with a seeded Math.random and a recording 2D
+// context that rejects non-finite coordinates and any text containing undefined, null, or NaN.
+// SIM_ROOT=<dir> runs the same tests against another checkout.
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const ROOT = process.env.SIM_ROOT ? path.resolve(process.env.SIM_ROOT) : new URL("..", import.meta.url).pathname;
+const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+const SHUF = (read("js/scenes.js").match(/^window\.RLShuffle = .*$/m) || ["globalThis.RLShuffle = (a) => a.sort(() => Math.random() - 0.5);"])[0].replace(/^window\./, "globalThis.");
+
+// ---------- a 2D context that records what is drawn ----------
+const BADTEXT = /undefined|null|NaN/;
+function fakeCtx() {
+  const log = { text: [], rects: [] };
+  const state = { fillStyle: "#000" };
+  const finite = (name, args) => args.forEach((a, i) => { if (typeof a === "number") assert.ok(Number.isFinite(a), `${name} arg ${i} is ${a}`); });
+  const methods = {
+    fillText(s, x, y) { finite("fillText", [x, y]); s = String(s); assert.ok(!BADTEXT.test(s), `drawn text: "${s}"`); log.text.push(s); },
+    fillRect(x, y, w, h) { finite("fillRect", [x, y, w, h]); log.rects.push({ x, y, w, h, style: state.fillStyle }); },
+    measureText(s) { return { width: String(s).length * 7 }; },
+    createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(Math.max(0, w * h * 4)) }; },
+    createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+    setLineDash() {}, getLineDash() { return []; },
+  };
+  const ctx = new Proxy({}, {
+    get(_, k) {
+      if (k === "__log") return log;
+      if (k in methods) return methods[k];
+      if (k in state) return state[k];
+      if (k === "canvas") return { width: 1, height: 1 };
+      return (...args) => finite(String(k), args);
+    },
+    set(_, k, v) { state[k] = v; return true; },
+  });
+  return ctx;
+}
+
+// a stand-in DOM element: enough for the scene controls some backgrounds build
+function el() {
+  const e = { getContext: () => fakeCtx(), width: 0, height: 0, style: { setProperty() {} }, dataset: {}, hidden: false, value: "", textContent: "", innerHTML: "",
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, removeEventListener() {}, setAttribute() {}, removeAttribute() {},
+    appendChild: (c) => c, append() {}, remove() {}, after() {}, before() {}, closest: () => null, focus() {}, getBoundingClientRect: () => ({ x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 }) };
+  e.querySelector = () => el(); e.querySelectorAll = () => [];
+  return e;
+}
+
+// ---------- load scene files into a fresh browser-ish context ----------
+function load(files, { seed = 1, bg = "", still = false } = {}) {
+  const unlocked = [];
+  const doc = {
+    documentElement: { dataset: { bg }, classList: { contains: (c) => (c === "still" ? still : false), toggle() {}, add() {}, remove() {} }, style: { setProperty() {} } },
+    createElement: () => el(),
+    addEventListener() {}, body: el(), querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
+  };
+  const timers = [];                                       // delayed redraws are kept, not run
+  const win = { RLScenes: {}, addEventListener() {}, devicePixelRatio: 1, RLGutter: (w) => Math.max(0, (w - 992) / 2 + 14), RLAch: { unlock: (id) => unlocked.push(id) },
+    document: doc, console, Path2D: class {}, Image: class { constructor() { this.complete = false; } }, localStorage: { getItem: () => null, setItem() {} }, performance: { now: () => 0 },
+    setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout() {}, RLLater: (fn, ms) => timers.push({ fn, ms, later: true }), RLStore: { get: () => null, set() {} }, MutationObserver: class { observe() {} disconnect() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  win.window = win;                                        // window is the global object, as in a browser
+  const ctx = vm.createContext(win);
+  win.RLX = (e) => e.clientX; win.RLY = (e) => e.clientY;
+  vm.runInContext(`(() => { let s = ${seed >>> 0} || 1; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();`, ctx);
+  vm.runInContext(SHUF, ctx);
+  for (const f of files) vm.runInContext(read(f), ctx, { filename: f });
+  return { win, ctx, unlocked, timers, rand: (fn) => { ctx.__r = fn; vm.runInContext("Math.random = __r", ctx); }, setBg: (b) => (doc.documentElement.dataset.bg = b) };
+}
+const sceneOf = (name, files, opts) => { const E = load(files, { bg: name, ...opts }); const s = E.win.RLScenes[name] || (E.win.RLParts && E.win.RLParts[name]); s._env = E; return s; };
+function mount(s, w = 1440, h = 900) { const x = fakeCtx(); s.setup(x, w, h); return x; }
+const texts = (x) => x.__log.text;
+const clear = (x) => { x.__log.text.length = 0; x.__log.rects.length = 0; };
+
+// ---------- the shared shuffle ----------
+test("RLShuffle is uniform over the 6 orders of 3 items", () => {
+  const E = load([]), counts = {};
+  for (let i = 0; i < 60000; i++) { const k = E.ctx.RLShuffle([0, 1, 2]).join(""); counts[k] = (counts[k] || 0) + 1; }
+  assert.equal(Object.keys(counts).length, 6);
+  for (const k in counts) assert.ok(Math.abs(counts[k] - 10000) < 500, `${k}: ${counts[k]}`);
+});
+test("no scene sorts with a random comparator", () => {
+  for (const f of ["anagram", "verse", "shuffle", "tour", "fourier", "crossword"]) assert.ok(!/sort\(\(\) => Math\.random/.test(read(`js/scenes/${f}.js`)), f);
+});
+
+// ---------- shuffle ----------
+const SHUFFLE = ["js/scenes/shuffle.js"];
+function shuffleIn(mode, seed = 1) {
+  const s = sceneOf("shuffle", SHUFFLE, { seed }), x = mount(s);
+  s.mode = mode; s.order = [mode, ...["riffle", "faro", "overhand", "piles"].filter((m) => m !== mode)];
+  return [s, x];
+}
+const home = (d) => d.filter((c, i) => c === i).length;
+const valid = (d) => { assert.equal(d.length, 52); assert.equal(new Set(d).size, 52); assert.ok(d.every((c) => Number.isInteger(c) && c >= 0 && c < 52)); };
+
+test("every shuffled deck holds 52 different cards, in every mode, through a few cycles", () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const s = sceneOf("shuffle", SHUFFLE, { seed }); mount(s);
+    for (let i = 0; i < 120; i++) { s.begin(i); valid(s.deck); valid(s.prev); }
+  }
+});
+test("eight perfect out-faros restore the deck", () => {
+  const [s, x] = shuffleIn("faro");
+  for (let i = 0; i < 8; i++) s.begin(i);
+  assert.equal(home(s.deck), 52); clear(x); s.draw(10);
+  assert.ok(texts(x).includes("perfect out-faro 8 of 8")); assert.ok(texts(x).includes("in their starting place: 52 of 52"));
+});
+test("eight out-faros still restore the deck with motion switched off and on at every step", () => {
+  for (let at = 0; at <= 8; at++) {
+    const [s, x] = shuffleIn("faro");
+    for (let i = 0; i < 8; i++) { if (i === at) { s.still(); s.still(); } if (s.k < 8) s.begin(i); }
+    if (at === 8) s.still();
+    while (s.k < 8) s.begin(99);
+    assert.equal(s.mode, "faro"); assert.equal(home(s.deck), 52, `still() before faro ${at}`);
+    clear(x); s.draw(10); assert.ok(texts(x).includes("in their starting place: 52 of 52"));
+  }
+});
+test("motion toggled off and on mid-demonstration (through frame(t), as glitch.js runs it) keeps faro exact", () => {
+  for (const offAt of [0, 1, 6, 14, 25]) {
+    const [s] = shuffleIn("faro"); let t = 0, seen = null;
+    const run = (sec) => { for (const end = t + sec; t < end; t += 1 / 30) { s.frame(t); valid(s.deck); if (s.mode === "faro" && s.k === 8) seen = home(s.deck); } };
+    run(offAt); s.still(); s.still(); run(0.4); s.still(); run(60);
+    assert.equal(seen, 52, `motion off at ${offAt} s`);
+  }
+});
+test("still() uses the selected algorithm and repeated calls change nothing", () => {
+  for (const mode of ["riffle", "faro", "overhand", "piles"]) {
+    const [s] = shuffleIn(mode);
+    s.still(); const d = [...s.deck], k = s.k, m = s.mode; s.still(); s.still();
+    assert.deepEqual([...s.deck], d); assert.equal(s.k, k); assert.equal(s.mode, m); valid(s.deck);
+    if (mode === "faro") { let e = [...Array(52).keys()]; for (let i = 0; i < k; i++) { const o = []; for (let j = 0; j < 26; j++) o.push(e[j], e[26 + j]); e = o; } assert.deepEqual(d, e); }
+  }
+});
+test("shuffle zero has meaningful readouts in every mode", () => {
+  for (const mode of ["riffle", "faro", "overhand", "piles"]) {
+    const [s, x] = shuffleIn(mode); clear(x); s.draw(0);
+    const T = texts(x).join(" | ");
+    assert.ok(!/new-deck order again/.test(T), `${mode}: ${T}`);
+    assert.ok(!/undefined/.test(T), `${mode}: ${T}`);
+    if (mode === "overhand") assert.ok(/no packets yet/.test(T), T);
+  }
+});
+
+// ---------- pi ----------
+const PI = ["js/scenes/pi.js"];
+test("colliding blocks count 31, 314, and 3141 collisions", () => {
+  const s = sceneOf("pi", PI); mount(s); s.begin(2);
+  const B = s.cur; assert.equal(B.name, "colliding blocks");
+  for (const [k, n] of [[1, 31], [2, 314], [3, 3141]]) { B.k = k; B.start(); assert.equal(B.ev.length - 1, n, `mass 100^${k}`); for (const E of B.ev) for (const v of [E.t, E.a, E.b, E.v1, E.v2]) assert.ok(Number.isFinite(v)); }
+});
+for (const [w, h, label] of [[1440, 900, "desktop"], [390, 844, "phone"], [2560, 1440, "big screen"]]) {
+  test(`pi blocks still frame keeps both blocks on screen (${label})`, () => {
+    const s = sceneOf("pi", PI); const x = mount(s, w, h); s.begin(2); clear(x); s.still();
+    const small = x.__log.rects.filter((r) => r.style === "rgba(242,239,230,0.85)"), big = x.__log.rects.filter((r) => r.style === "rgba(255,110,80,0.9)");
+    assert.equal(small.length, 1, "small block drawn"); assert.equal(big.length, 1, "big block drawn");
+    for (const r of [...small, ...big]) { assert.ok(r.x >= 0 && r.x + r.w <= w, `x ${r.x} in 0..${w}`); assert.ok(r.y >= 0 && r.y + r.h <= h); }
+    assert.ok(texts(x).includes("3,141"), texts(x).join("|")); assert.ok(texts(x).some((t) => t === "π ≈ 3.141"));
+  });
+}
+test("every pi method's still frame is finite and readable, twice over, and after motion resumes", () => {
+  for (let m = 0; m < 5; m++) {
+    const s = sceneOf("pi", PI, { seed: m + 3 }); const x = mount(s); s.begin(m);
+    for (let t = 0; t < 3; t += 1 / 30) s.frame(t);      // part way through
+    s.still(); s.still();
+    for (let t = 3; t < 30; t += 1 / 30) s.frame(t);     // and on again
+    assert.ok(texts(x).length > 0);
+  }
+});
+
+// ---------- ulam ----------
+const ULAM = ["js/scenes/ulam.js"];
+test("ulam: a manual switch after 40 s holds for 14 s before switching back on its own", () => {
+  const s = sceneOf("ulam", ULAM); mount(s, 240, 200);
+  let t = 0; while (t < 40 || s.blend !== s.target) { s.frame(t); t += 1 / 30; }
+  const was = s.sacks; s.toggle(); const at = t;
+  assert.equal(s.flipAt, s.now); assert.ok(Math.abs(s.flipAt - at + 1 / 30) < 1e-6);
+  for (; t < at + 13.9; t += 1 / 30) { s.frame(t); assert.equal(s.sacks, !was, `switched back at ${(t - at).toFixed(2)} s`); }
+  for (; t < at + 16; t += 1 / 30) s.frame(t);
+  assert.equal(s.sacks, was, "the automatic switch resumes after 14 s");
+});
+test("ulam: setup resets the switch timers", () => {
+  const s = sceneOf("ulam", ULAM); const x = mount(s, 240, 200);
+  for (let t = 0; t < 30; t += 1 / 30) s.frame(t); s.toggle();
+  s.setup(x, 240, 200); assert.equal(s.flipAt, null); assert.equal(s.now, null); assert.equal(s.sacks, false);
+});
+
+test("ulam: euler's diagonal lights only the primes (n² + n + 41 fails from n = 40)", () => {
+  const s = sceneOf("ulam", ULAM); const x = mount(s, 1440, 900); clear(x); s.draw(40000);
+  const isPrime = (v) => { if (v < 2) return false; for (let d = 2; d * d <= v; d++) if (v % d === 0) return false; return true; };
+  let primes = 0, composites = 0;
+  for (let n = 0; n < 400; n++) { const v = n * n + n + 41; if (v <= 40000) isPrime(v) ? primes++ : composites++; }
+  assert.ok(composites > 0, "the drawn range should include composite values");
+  const lit = x.__log.rects.filter((r) => r.style === "#c8f169").length;
+  assert.equal(lit, primes, `lit ${lit} euler squares, ${primes} of the values are prime`);
+});
+
+// ---------- pi: leaving frees the needles' layer ----------
+test("pi: stop() frees the needles' full-screen layer, and coming back makes a new one", () => {
+  const s = sceneOf("pi", PI); const x = mount(s); s.begin(0);
+  const N = s.cur; assert.ok(N.layer, "needles draws on its own layer");
+  s.stop(); assert.equal(N.layer, null);
+  s.setup(x, 1440, 900); s.begin(0); assert.ok(N.layer); for (let t = 0; t < 2; t += 1 / 30) s.frame(t);
+});
+
+// ---------- ruin ----------
+const RUIN = ["js/scenes/ruin.js"];
+function ruinAt(bustAlsoOther) {
+  const s = sceneOf("ruin", RUIN); mount(s);
+  s.players.forEach((p) => { p.b = 10; }); s.players[0].b = 1; s.players[0].bet = 1;
+  if (bustAlsoOther) s.players[5].b = 1;
+  s._env.rand(() => 0.99);   // black: everyone loses a chip
+  s.tick(); return s;
+}
+test("ruin: gold is first to go broke only when alone", () => {
+  assert.equal(ruinAt(false).goldFirst, true);
+  assert.equal(ruinAt(true).goldFirst, false, "a tie on the same spin is not 'before anyone else'");
+});
+test("ruin: the achievement fires only when its description holds", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = sceneOf("ruin", RUIN, { seed }); const x = mount(s);
+    for (let t = 0; t < 400 && s.players.some((p) => !p.end); t += 0.5) s.frame(t);
+    const g = s.players[0], others = s.players.filter((p) => !p.mart && p.end === "bust");
+    const first = g.end === "bust" && others.every((p) => p.at > g.at);
+    assert.equal(s._env.unlocked.includes("broke"), first, `seed ${seed}`);
+    assert.ok(texts(x).length > 0);
+  }
+});
+
+// ---------- knight's tour ----------
+const TOUR = ["js/scenes/tour.js"];
+const legal = (a, b) => { const dx = Math.abs(a % 8 - b % 8), dy = Math.abs(((a / 8) | 0) - ((b / 8) | 0)); return dx * dy === 2; };
+test("every method's tour visits 64 different squares by legal knight moves", () => {
+  const E = load(TOUR); const T = E.win.RLParts.tour;
+  for (const m of ["warnsdorff", "roth", "posa", "backtrack"]) for (let start = 0; start < 64; start += 9) {
+    const steps = T._search[m](start); if (!steps) continue;
+    for (const S of steps) for (let i = 1; i < S.path.length; i++) assert.ok(legal(S.path[i - 1], S.path[i]), `${m} from ${start}: ${S.path[i - 1]}→${S.path[i]}`);
+    const P = steps[steps.length - 1].path;
+    assert.equal(P.length, 64); assert.equal(new Set(P).size, 64); assert.equal(P[0], start);
+  }
+});
+test("a failed method falls back to warnsdorff and the readout says so", () => {
+  const E = load(TOUR, { bg: "squares" }); const T = E.win.RLParts.tour; const x = fakeCtx();
+  T.mode = "posa"; T.setup(x, 1440, 450);
+  const posa = T._search.posa; T._search.posa = () => null;
+  T.mode = "posa"; T.begin(0, 27);                       // d5
+  assert.equal(T.mode, "warnsdorff"); assert.equal(T.start, 27);
+  clear(x); T.draw(3, 1); assert.ok(texts(x).includes("warnsdorff's rule"), texts(x).join("|"));
+  clear(x); T.still(); assert.ok(/from d5/.test(texts(x).join(" ")), texts(x).join("|"));
+  T._search.posa = posa;
+});
+
+// ---------- queens ----------
+test("eight queens finds 92 solutions in 12 symmetry classes", () => {
+  const E = load(["js/scenes/queens.js"]); const Q = E.win.RLParts.queens; const x = fakeCtx();
+  Q.setup(x, 1440, 450); Q.still();
+  assert.equal(Q.sols.length, 92); assert.equal(Q.classes.size, 12);
+  for (const c of Q.sols) { assert.equal(new Set(c).size, 8); for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) assert.notEqual(Math.abs(c[i] - c[j]), j - i); }
+});
+
+// ---------- anagram ----------
+test("every anagram pair has exactly the same letters", () => {
+  const src = read("js/scenes/anagram.js"), PAIRS = vm.runInNewContext(src.match(/const PAIRS = (\[[\s\S]*?\]\]);/)[1]);
+  const freq = (s) => [...s.toLowerCase()].filter((c) => /\p{L}/u.test(c)).sort().join("");
+  assert.ok(PAIRS.length > 20);
+  for (const [a, b] of PAIRS) assert.equal(freq(a), freq(b), `${a} / ${b}`);
+});
+
+test("a tap on the tour's board starts there and restarts its clock", () => {
+  const E = load(TOUR, { bg: "squares" }); const T = E.win.RLParts.tour; const x = fakeCtx();
+  T.setup(x, 1440, 450);
+  for (let t = 0; t < 12; t += 1 / 30) T.frame(t);
+  const [cx, cy] = T.c(36); T.tap(cx, cy);
+  assert.equal(T.start, 36); assert.ok(Math.abs(T.t0 - T.now) < 1e-9); assert.equal(T.steps[T.steps.length - 1].path[0], 36);
+});
+
+// ---------- every scene, animated and still, switched back and forth part way through ----------
+const SWEEP = [
+  ["shuffle", SHUFFLE], ["pi", PI], ["ulam", ULAM], ["ruin", RUIN], ["anagram", ["js/scenes/anagram.js"]], ["verse", ["js/scenes/verse.js"]],
+  ["pendulums", ["js/scenes/pendulums.js"]], ["squares", ["js/scenes/queens.js", "js/scenes/tour.js", "js/scenes/squares.js"]],
+];
+for (const [name, files] of SWEEP) {
+  test(`${name}: finite drawing and clean text through motion on, off, and on again`, () => {
+    for (const [w, h] of [[1440, 900], [390, 844]]) {
+      const s = sceneOf(name, files); const x = mount(s, w, h);
+      let t = 0; const run = (sec) => { for (const end = t + sec; t < end; t += 1 / 30) s.frame(t); };
+      run(2.3); s.still(); s.still(); run(7.7); s.still(); run(25);
+      if (s.resize) { s.resize(x, w * 0.8, h); run(1); s.still(); }
+      assert.ok(texts(x).length > 0 || name === "pendulums");
+    }
+  });
+}

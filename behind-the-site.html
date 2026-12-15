@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-page="behind-the-site">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>behind the site · robert lewison</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="how roblewi.com works: two canvases, 27 backgrounds drawn live, math typeset at build time, scenes fetched only when shown, and a test suite that runs every one.">
+  <link rel="canonical" href="https://roblewi.com/behind-the-site">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="behind the site · robert lewison">
+  <meta property="og:description" content="how roblewi.com works: two canvases, 27 backgrounds drawn live, math typeset at build time, scenes fetched only when shown, and a test suite that runs every one.">
+  <meta property="og:url" content="https://roblewi.com/behind-the-site">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+</head>
+<body data-glitch="canvas|registry|30 fps">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]" aria-current="page">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main" class="pp">
+
+  <!-- draft: not linked from the nav, the projects page, or the sitemap until rob approves it (noindex until then). -->
+  <article class="panel pp-hero" style="margin-top:1rem">
+    <p class="pp-kicker"><a href="/projects">projects</a> / this site</p>
+    <h1 class="glitch" data-text="behind the site">behind the site</h1>
+    <p class="pp-meta">html, css, and javascript · no framework, no build step for the pages · <a href="https://github.com/roblewi/website" target="_blank" rel="noopener noreferrer">source on github</a></p>
+    <p class="lede">every page sits on a background that is drawn live: a split-flap board, a pendulum the earth turns under, the riemann zeta function walked up the critical line. this page is how that works, and what keeps it fast.</p>
+  </article>
+
+  <section class="panel">
+    <h2>two canvases</h2>
+    <p>behind the panels are two full-screen canvases. one is webgl and runs <i>thermal</i>, the only background that needs the gpu for its effect: a datamosh pass (16-pixel blocks keep the last frame shifted by their own motion vector, as a codec does between keyframes), a real pixel sort (one odd-even compare-and-swap step per frame on bright runs of a column, so the streaks melt downward over time), and an ironbow thermal palette. it works on a buffer about a third of screen resolution. the other canvas is 2d and draws every other background.</p>
+    <p>a background is one object: <code>setup(ctx, w, h)</code>, <code>frame(t)</code>, <code>still()</code>, and optionally <code>resize</code>, <code>stop</code>, an accent color, and one control for the corner. one loop in <a href="https://github.com/roblewi/website/blob/main/js/glitch.js" target="_blank" rel="noopener noreferrer"><code>js/glitch.js</code></a> calls whichever is showing, capped at 30 frames a second and stopped while the tab is hidden. the site's highlight color follows the background's accent.</p>
+    <p>if webgl isn't available, only thermal is lost: the 2d backgrounds carry on. if neither canvas works, a css gradient shows instead. with reduced motion asked for (by the system setting or the motion button), each background draws one still frame.</p>
+    <p>scenes lay out on a logical canvas of the window's width divided by the page's font scale, at up to twice the device pixel ratio, so lines stay sharp and text keeps pace on large screens. a browser zoom or a phone's toolbar sliding away doesn't restart anything; a real resize calls the scene's <code>resize</code> if it has one, so a run in progress keeps going.</p>
+  </section>
+
+  <section class="panel">
+    <h2>the simulations</h2>
+    <p>most backgrounds are a piece of math run honestly rather than an animation of it. a few:</p>
+    <ul class="plain">
+      <li><b>foucault</b>: the exact small-swing solution in the earth's rotating frame, coriolis term included, so the swing turns at 360°·sin φ per sidereal day at your latitude (<a href="https://github.com/roblewi/website/blob/main/js/scenes/foucault.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/foucault.js</code></a>).</li>
+      <li><b>zeta</b>: ζ(½ + it) computed live by euler–maclaurin summation, climbing to t = 1000 past 649 zeros; a corner button steps off the line to σ = 0.7 or 0.3 (<a href="https://github.com/roblewi/website/blob/main/js/scenes/zeta.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/zeta.js</code></a>).</li>
+      <li><b>penrose</b>: an endless zoom that is the tiling's own deflation rule. every rhomb splits into robinson triangles scaled by the golden ratio, so the view grows by φ and looks the same, never identical (<a href="https://github.com/roblewi/website/blob/main/js/scenes/penrose.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/penrose.js</code></a>).</li>
+      <li><b>attractor</b>: a few hundred thousand points stepped through a clifford map on the gpu each frame (transform feedback into a half-float density buffer). each attractor is born from a single point as its scale climbs through period doubling (<a href="https://github.com/roblewi/website/blob/main/js/scenes/attractor.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/attractor.js</code></a>).</li>
+      <li><b>shuffle</b>: riffle shuffles modeled the way hands do them (gilbert–shannon–reeds), the rising sequences counted, then eight perfect faro shuffles that return the deck to new-deck order (<a href="https://github.com/roblewi/website/blob/main/js/scenes/shuffle.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/shuffle.js</code></a>).</li>
+      <li><b>pi</b>: buffon's needles, archimedes' polygons, galperin's colliding blocks, coprime pairs, and a rolling wheel (<a href="https://github.com/roblewi/website/blob/main/js/scenes/pi.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/pi.js</code></a>).</li>
+      <li><b>ruin</b>: sixty bankrolls on a single-zero wheel, the tally set against the gambler's-ruin formula (<a href="https://github.com/roblewi/website/blob/main/js/scenes/ruin.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/ruin.js</code></a>).</li>
+      <li><b>home</b>: the day/night terminator from the current time (solar declination and the equation of time), with the cities visitors have added (<a href="https://github.com/roblewi/website/blob/main/js/scenes/home.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/home.js</code></a>).</li>
+    </ul>
+    <p>shared helpers live in <a href="https://github.com/roblewi/website/blob/main/js/scenes.js" target="_blank" rel="noopener noreferrer"><code>js/scenes.js</code></a>: storage that survives a browser that blocks it, delayed redraws that are cancelled when the background changes, and a fisher–yates shuffle (never a sort with a random comparator, which is biased).</p>
+  </section>
+
+  <section class="panel">
+    <h2>typesetting</h2>
+    <p>the equations on the flap board are real tex. they are typeset once, at build time, by mathjax into svg (<a href="https://github.com/roblewi/website/blob/main/scripts/build-tex.cjs" target="_blank" rel="noopener noreferrer"><code>scripts/build-tex.cjs</code></a> reads the formulas, glosses, and rarity tiers in <a href="https://github.com/roblewi/website/blob/main/scripts/flap-math.cjs" target="_blank" rel="noopener noreferrer"><code>scripts/flap-math.cjs</code></a>). glyph outlines are stored once and shared between formulas, so the page loads no tex library. the file arrives after the page has loaded; until then the board shows words.</p>
+    <p>fourier's letters work the same way: <a href="https://github.com/roblewi/website/blob/main/scripts/build-glyphs.cjs" target="_blank" rel="noopener noreferrer"><code>scripts/build-glyphs.cjs</code></a> pulls each letter's vector outline from the font into <a href="https://github.com/roblewi/website/blob/main/js/scenes/glyphs.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/glyphs.js</code></a>. the path is resampled by arc length and run through a discrete fourier transform in the browser.</p>
+  </section>
+
+  <section class="panel">
+    <h2>loading backgrounds</h2>
+    <p><a href="https://github.com/roblewi/website/blob/main/js/scenes/registry.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/registry.js</code></a> lists every background with its picker group, a one-line hint, and the files it needs. a page loads a few shared scripts; a background's own files are fetched the first time it's shown and never before. the picker shows small webp thumbnails, so opening it loads no scene code. switching fast skips any background that's no longer wanted when its files arrive, and a failed download falls back to flap and can be tried again later. <code>?bg=name</code> links open a page on a given background.</p>
+    <p>a background being left gives up what it holds: its pending redraws are cancelled and its <code>stop()</code> runs.</p>
+  </section>
+
+  <section class="panel">
+    <h2>achievements</h2>
+    <p>there are 56 things to find. the list lives in one file, <a href="https://github.com/roblewi/website/blob/main/js/ach.js" target="_blank" rel="noopener noreferrer"><code>js/ach.js</code></a>; any script that notices one calls <code>RLAch.unlock(id)</code>. progress is kept in the browser's local storage and nothing leaves it. saved data that is missing, blocked, or malformed is read as a fresh start rather than an error. on <a href="/achievements">the achievements page</a> the script runs in the head, so the list is built before the first paint and nothing shifts as it fills in. on phones, hints that say "hover" or "type" become "tap" or "hold".</p>
+  </section>
+
+  <section class="panel">
+    <h2>performance</h2>
+    <ul class="plain">
+      <li>one loop for every background, capped at 30 fps and stopped while the tab is hidden.</li>
+      <li>scene code is fetched on demand, so a page downloads only the background it draws.</li>
+      <li>thermal runs at about a third of screen resolution in a low-power webgl context.</li>
+      <li>penrose caches each level of the tiling as paths and rebuilds them only when the view moves past them, instead of walking every tile each frame.</li>
+      <li>system fonts and no external requests for the pages themselves.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>testing</h2>
+    <p>a playwright suite (<a href="https://github.com/roblewi/website/blob/main/tests/" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>) opens every page at a range of widths from 320 to 1920 pixels with real scrollbars, runs every public background, and checks keyboard use, reduced motion, missing webgl, blocked storage, malformed saved data, fast switching, deep links, favorites, the 404 page, achievements, and crucible's saving. the simulations also run outside the browser, in node with a seeded random number generator and a fake canvas that rejects any coordinate that isn't a finite number.</p>
+    <p><a href="https://github.com/roblewi/website" target="_blank" rel="noopener noreferrer">the source</a> · <a href="/projects">back to projects</a></p>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=9"></script>
+  <script src="js/glitch.js?v=43"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=9"></script>
+  <script src="js/ach.js?v=24"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="/js/stats.js?v=1" defer></script>
+</body>
+</html>

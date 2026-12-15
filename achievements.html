@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-page="achievements">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>achievements · robert lewison</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+  <script src="js/ach.js?v=24"></script>   <!-- in the head here, so the list is built before the first paint -->
+</head>
+<body data-glitch="achievements|находки|found">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main">
+
+  <section class="panel" style="margin-top:1rem">
+    <h1 class="glitch" data-text="achievements">achievements</h1>
+    <p class="lede">things to find on this site. some are in plain sight. some aren't :^)</p>
+    <p class="ach-count" id="ach-count"></p>
+  </section>
+  <section class="panel">
+    <h2>found</h2>
+    <ul class="plain ach" id="ach-list"></ul>
+    <p class="ach-reset"><button type="button" id="ach-reset" class="linkish">forget my progress</button></p>
+  </section>
+  <script>
+    (function () {
+      function render() {
+        if (!window.RLAch) return;
+        var S = RLAch.state(), L = RLAch.list, got = S.got, n = 0, html = "";
+        L.forEach(function (a) {
+          var d = got[a[0]];
+          if (d) n++;
+          html += d
+            ? '<li class="got"><b>' + a[1] + '</b> <span class="ach-how">' + a[3] + '</span> <time datetime="' + d + '">' + d + '</time></li>'
+            : '<li class="locked"><b>???</b> <span class="ach-how">' + a[2] + '</span></li>';
+        });
+        document.getElementById("ach-list").innerHTML = html;
+        var c = document.getElementById("ach-count");
+        c.innerHTML = '<b>' + n + '</b> / ' + L.length + '<span class="ach-bar"><i style="width:' + (100 * n / L.length).toFixed(1) + '%"></i></span>';
+      }
+      window.RLAchRender = render;
+      render();
+      document.addEventListener("DOMContentLoaded", render);
+      window.addEventListener("load", render);
+      var btn = document.getElementById("ach-reset"), armed = false;
+      btn.addEventListener("click", function () {
+        if (!armed) { armed = true; btn.textContent = "sure? click again"; setTimeout(function () { armed = false; btn.textContent = "forget my progress"; }, 4000); return; }
+        RLAch.reset(); RLAch.unlock("found"); render(); armed = false; btn.textContent = "forgotten";
+      });
+    })();
+  </script>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=9"></script>
+  <script src="js/glitch.js?v=43"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=9"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="/js/stats.js?v=1" defer></script>
+</body>
+</html>

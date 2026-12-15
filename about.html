@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" data-page="about">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>about · robert lewison</title>
+  <meta name="description" content="robert lewison: b.s. computer science and b.s. mathematics, unc chapel hill (2026), minor in russian. experience, languages, chess, and poker.">
+  <link rel="canonical" href="https://roblewi.com/about">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="about · robert lewison">
+  <meta property="og:description" content="robert lewison: b.s. computer science and b.s. mathematics, unc chapel hill (2026), minor in russian. experience, languages, chess, and poker.">
+  <meta property="og:url" content="https://roblewi.com/about">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+</head>
+<body data-glitch="about|о себе|unc">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]" aria-current="page">about</a>
+      <a href="/projects" data-n="[02]">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main">
+
+  <section class="panel" style="margin-top:1rem">
+    <h1 class="glitch" data-text="about">about</h1>
+    <dl class="facts">
+      <dt>school</dt><dd><span class="unc">university of north carolina at chapel hill</span></dd>
+      <dt>degrees</dt><dd>b.s. computer science<br>b.s. mathematics</dd>
+      <dt>minor</dt><dd>russian culture</dd>
+      <dt>graduated</dt><dd>december 2026</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>experience</h2>
+    <ul class="plain">
+      <li><strong>beacon development</strong>, charlotte, nc: data analysis intern. analyzed market data on 1,000+ potential development sites to find the most promising places to build.</li>
+      <li><strong>mercor</strong>: mathematics expert (contract). wrote step-by-step solutions to graduate-level math problems used to train ai models, and critiqued the models' own attempts.</li>
+      <li><strong>private tutoring</strong>: calculus, linear algebra, physics, and coding, since 2021.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>russian</h2>
+    <p>russian flagship program (2022–24) and a fulbright-hays scholarship to study in riga, latvia (2024). i also speak spanish and some mandarin.</p>
+  </section>
+  <section class="panel">
+    <h2>outside class</h2>
+    <p>co-founder and treasurer of the carolina poker club, a 100+ member club drawn from across stem fields; i write math problem sets for members.</p>
+    <p>tournament chess: 1st in the u1100 section at the 2025 charlotte open, 5.5/6 and unbeaten in my first rated event (<a href="https://www.chess.com/events/2025-charlotte-open/06/Robert_Lewison-Michael_Cummings" target="_blank" rel="noopener noreferrer">final-round game</a>). uscf 1464.</p>
+    <p>co-created <a href="/projects">statsify</a>, a discord bot for minecraft player stats, in 2021.</p>
+    <p>i also write a little, mostly short pieces: <a href="/writing">writing</a>.</p>
+    <!-- TODO(Rob): anything else you want here. -->
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=9"></script>
+  <script src="js/glitch.js?v=43"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=9"></script>
+  <script src="js/ach.js?v=24"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="/js/stats.js?v=1" defer></script>
+</body>
+</html>

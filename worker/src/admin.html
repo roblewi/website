@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>home-cities admin</title>
+<style>
+  body { background: #04070d; color: #dfe6f0; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font: italic 1.6rem Georgia, serif; margin: 0 0 1rem; }
+  input, button { font: inherit; color: inherit; background: #0b1220; border: 1px solid #3a4a60; padding: .25rem .5rem; }
+  button { cursor: pointer; } button:hover { border-color: #ffcf6e; color: #ffcf6e; }
+  .city { border-top: 1px solid #1d2838; padding: .6rem 0; }
+  .city > div { display: flex; justify-content: space-between; gap: 1rem; }
+  .add { display: flex; justify-content: space-between; gap: 1rem; color: #9fb0c6; padding-left: 1.5rem; }
+  .dim { color: #6b7a90; } .err { color: #ff8a7a; }
+</style>
+</head>
+<body>
+<h1>cities on home</h1>
+<p><input id="key" type="password" placeholder="admin key" size="30"> <button id="go">show</button> <span id="msg" class="dim"></span></p>
+<div id="list"></div>
+<script>
+  const $ = (s) => document.querySelector(s), keyEl = $("#key"), list = $("#list"), msg = $("#msg");
+  keyEl.value = localStorage.getItem("home-admin") || "";
+  const auth = () => ({ Authorization: "Bearer " + keyEl.value });
+  const t = (n) => new Date(n).toLocaleString();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  async function load() {
+    localStorage.setItem("home-admin", keyEl.value);
+    const [cr, ar] = await Promise.all([fetch("/cities", { cache: "no-store" }), fetch("/admin/adds", { headers: auth(), cache: "no-store" })]);
+    if (ar.status === 403) { msg.textContent = "wrong key (or ADMIN_KEY isn't set in cloudflare)."; msg.className = "err"; list.textContent = ""; return; }
+    const cities = await cr.json(), adds = await ar.json();
+    msg.className = "dim"; msg.textContent = cities.length + " cities, " + adds.length + " submissions";
+    list.textContent = "";
+    for (const c of cities) {
+      const box = el("div", "city"), head = el("div");
+      head.append(el("span", "", c.name.toLowerCase() + ", " + c.cc.toLowerCase() + "  ×" + c.n), del("delete city", "/cities/" + c.id, "delete " + c.name + " and everything added with it?"));
+      box.append(head);
+      for (const a of adds.filter((a) => a.city === c.id)) {
+        const row = el("div", "add");
+        row.append(el("span", "", (a.by ? "“" + a.by + "”" : "(no name)") + "  " + (a.country || "??") + "  " + t(a.at)), del("delete", "/adds/" + a.n));
+        box.append(row);
+      }
+      list.append(box);
+    }
+  }
+  function del(label, path, ask) {
+    const b = el("button", "", label);
+    b.onclick = async () => {
+      if (ask && !confirm(ask)) return;
+      const r = await fetch(path, { method: "DELETE", headers: auth() });
+      if (!r.ok) { msg.textContent = "couldn't delete (" + r.status + ")"; msg.className = "err"; return; }
+      await load(); msg.textContent += "  · deleted.";
+    };
+    return b;
+  }
+  $("#go").onclick = load;
+  keyEl.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+  if (keyEl.value) load();
+</script>
+</body>
+</html>

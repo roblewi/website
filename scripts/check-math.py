@@ -1,0 +1,37 @@
+# numeric checks for the equations in flap-math.cjs that can be checked by arithmetic
+from mpmath import mp, mpf, pi, atan, sqrt, nsum, inf, quad, zeta, exp, e, gamma, fac, binomial, euler
+from itertools import permutations
+from math import comb, factorial, prod
+mp.dps = 40
+ok = lambda name, c: print(("ok  " if c else "BAD ") + name)
+ok("leibniz", abs(nsum(lambda k: (-1)**k/(2*k+1), [0, inf]) - pi/4) < 1e-30)
+ok("wallis", abs(nsum(lambda n: mp.log(4*n*n/(4*n*n-1)), [1, inf]) - mp.log(pi/2)) < 1e-20)
+ok("machin", abs(4*atan(mpf(1)/5) - atan(mpf(1)/239) - pi/4) < 1e-35)
+ok("ramanujan", abs(2*sqrt(2)/9801*nsum(lambda k: fac(4*k)*(1103+26390*k)/(fac(k)**4*mpf(396)**(4*k)), [0, inf]) - 1/pi) < 1e-35)
+ok("sophomore", abs(quad(lambda x: x**(-x), [0, 1]) - nsum(lambda n: n**(-n), [1, inf])) < 1e-25)
+ok("zeta(-1)", abs(zeta(-1) + mpf(1)/12) < 1e-35)
+ok("euler product at 2", abs(zeta(2) - pi**2/6) < 1e-35)
+ok("gamma(1/2)", abs(gamma(mpf(1)/2) - sqrt(pi)) < 1e-35)
+ok("gamma(5)=4!", gamma(5) == 24)
+ok("e^pi > pi^e", exp(pi) > pi**e); print("    ", exp(pi), pi**e)
+x = exp(pi*sqrt(163)); ok("163", abs(x - (640320**3 + 744)) < 1e-11); print("     diff", x - (640320**3 + 744))
+ok("euler-mascheroni", abs(euler - mpf("0.5772156649")) < 1e-10)
+ok("1729", 1729 == 1**3+12**3 == 9**3+10**3)
+ok("sum of powers", 27**5+84**5+110**5+133**5 == 144**5)
+ok("f5", 2**32+1 == 641*6700417)
+ok("142857", 142857*7 == 999999)
+ok("kaprekar", 7641-1467 == 6174)
+ok("52 choose 5", comb(52, 5) == 2598960)
+ok("52!", abs(factorial(52)/8.07e67 - 1) < 0.001); print("    ", f"{factorial(52):.4e}")
+ok("birthday 23", 1 - prod((365-k)/365 for k in range(23)) > 0.5 and 1 - prod((365-k)/365 for k in range(22)) < 0.5)
+der = lambda n: sum(all(p[i] != i for i in range(n)) for p in permutations(range(n)))
+ok("derangements", all(der(n) == round(factorial(n)*sum((-1)**k/factorial(k) for k in range(n+1))) for n in range(1, 8)))
+ok("catalan", [comb(2*n, n)//(n+1) for n in range(8)] == [1, 1, 2, 5, 14, 42, 132, 429])
+ok("pell", all(x*x-2*y*y == 1 for x, y in [(3, 2), (17, 12), (99, 70)]))
+ok("golden cf", abs((1+sqrt(5))/2 - (1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1+1/(mpf(1.6))))))))) < 1e-3)
+phi, psi = (1+sqrt(5))/2, (1-sqrt(5))/2
+ok("binet", all(int(mp.nint((phi**n - psi**n)/sqrt(5))) == f for n, f in enumerate([0, 1, 1, 2, 3, 5, 8, 13, 21])))
+ok("wilson", all((factorial(p-1) % p == p-1) == (p > 1 and all(p % d for d in range(2, p))) for p in range(2, 40)))
+ok("totient sum", all(sum(sum(1 for k in range(1, d+1) if __import__('math').gcd(k, d) == 1) for d in range(1, n+1) if n % d == 0) == n for n in range(1, 40)))
+ok("feigenbaum", abs(mpf("4.669201609") - mpf("4.6692")) < 1e-4)
+ok("four squares 7", any(a*a+b*b+c*c+d*d == 7 for a in range(3) for b in range(3) for c in range(3) for d in range(3)))

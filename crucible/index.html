@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crucible · roblewi.com</title>
+<meta name="description" content="Open and solve .puz, .ipuz and .jpz crosswords in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230e1013'/%3E%3Crect x='3' y='12' width='10' height='2' fill='%23e8a33d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body data-view="home">
+<div id="app">
+  <header class="bar">
+    <nav class="brandrow"><a href="../projects.html" class="site-back" title="Back to roblewi.com">rl_/</a><a href="./" id="home-link" class="brand" title="Back to your puzzles">crucible</a></nav>
+    <div class="meta">
+      <h1 id="title"></h1>
+      <p id="byline"></p>
+      <p id="copy"></p>
+    </div>
+    <div class="clock">
+      <span id="timer" aria-label="Time elapsed">0:00</span>
+      <button id="pause" aria-pressed="false">pause</button>
+    </div>
+  </header>
+
+  <main id="home" hidden>
+    <section class="intro">
+      <h2 class="prompt">open a crossword<span class="caret" aria-hidden="true"></span></h2>
+      <p>Drop a <b>.puz</b>, <b>.ipuz</b> or <b>.jpz</b> file anywhere on this page, or choose one. Nothing is uploaded: the file stays in your browser, and your progress is saved here too.</p>
+      <div class="actions">
+        <button class="open-file primary">choose a file</button>
+        <button id="sample">try the sample</button>
+      </div>
+    </section>
+    <section id="recent-wrap" hidden>
+      <h2>recent</h2>
+      <ol id="recent"></ol>
+    </section>
+    <section class="keys">
+      <h2>keys</h2>
+      <dl>
+        <dt>arrows</dt><dd>move; the first press turns to face that way</dd>
+        <dt>space, enter</dt><dd>switch across and down</dd>
+        <dt>tab, shift-tab</dt><dd>next or previous unfinished clue</dd>
+        <dt>esc</dt><dd>type several letters into one square (rebus)</dd>
+        <dt>.</dt><dd>pencil on and off</dd>
+      </dl>
+    </section>
+  </main>
+
+  <main id="solve" hidden>
+    <section id="board">
+      <div class="tools" role="toolbar" aria-label="Puzzle tools">
+        <details class="menu"><summary>check</summary><div class="pop">
+          <button data-act="check:square" class="needs-solution">square</button>
+          <button data-act="check:word" class="needs-solution">word</button>
+          <button data-act="check:puzzle" class="needs-solution">puzzle</button>
+        </div></details>
+        <details class="menu"><summary>reveal</summary><div class="pop">
+          <button data-act="reveal:square" class="needs-solution">square</button>
+          <button data-act="reveal:word" class="needs-solution">word</button>
+          <button data-act="reveal:puzzle" class="needs-solution">puzzle</button>
+        </div></details>
+        <details class="menu"><summary>clear</summary><div class="pop">
+          <button data-act="clear:word">word</button>
+          <button data-act="clear:puzzle">puzzle and timer</button>
+        </div></details>
+        <button data-act="rebus" title="Several letters in one square (esc)">rebus</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="pencil" class="toggle" aria-pressed="false" title="Pencil (.)">pencil</button>
+        <details class="menu"><summary>options</summary><div class="pop opts">
+          <span class="ohead">solving</span>
+          <button id="autocheck" class="toggle" aria-pressed="false" title="Mark wrong letters as you type">autocheck</button>
+          <button id="skipfilled" class="toggle" aria-pressed="true" title="Jump over squares you have already filled">skip filled squares</button>
+          <span class="ohead">theme</span>
+          <div class="seg" data-opt="theme">
+            <button data-v="terminal"><span class="sw" style="background:#111316;border-color:#e8a33d"></span>terminal</button>
+            <button data-v="paper"><span class="sw" style="background:#f7f3ea"></span>paper</button>
+            <button data-v="thermal"><span class="sw" style="background:#ff5a1f"></span>thermal</button>
+            <button data-v="midnight"><span class="sw" style="background:#0e1524;border-color:#8cb8ff"></span>midnight</button>
+            <button data-v="moss"><span class="sw" style="background:#141815;border-color:#a9c46c"></span>moss</button>
+            <button data-v="contrast"><span class="sw" style="background:#000;border-color:#ffd400"></span>high contrast</button>
+          </div>
+          <span class="ohead">letters</span>
+          <div class="seg" data-opt="case">
+            <button data-v="upper" class="keep">ABC</button>
+            <button data-v="lower" class="keep">abc</button>
+          </div>
+          <span class="ohead">grid font</span>
+          <div class="seg" data-opt="font">
+            <button data-v="mono">mono</button>
+            <button data-v="serif" style="font-family:var(--serif)">serif</button>
+            <button data-v="sans" style="font-family:var(--sans)">sans</button>
+          </div>
+          <span class="ohead">clue size</span>
+          <div class="seg" data-opt="clues">
+            <button data-v="normal">normal</button>
+            <button data-v="large">large</button>
+          </div>
+          <span class="ohead">show</span>
+          <button id="opt-timer" class="toggle" aria-pressed="true" title="Show the clock (it still runs when hidden)">timer</button>
+          <button id="opt-blink" class="toggle" aria-pressed="true" title="Blink the cursor in the current square">blinking cursor</button>
+        </div></details>
+        <button class="open-file push">open</button>
+      </div>
+      <div id="cluebar" aria-live="polite"><span class="n"></span><span class="t"></span></div>
+      <div class="gridwrap">
+        <div id="grid" role="grid" aria-label="Crossword grid"></div>
+        <div id="pausecover"><button onclick="document.getElementById('pause').click()">paused. resume</button></div>
+      </div>
+      <p id="locked-note" hidden>This file's answers are locked and Crucible could not find the key, so check and reveal are off. A full, correct grid is still recognized.</p>
+      <div id="notes" hidden></div>
+    </section>
+    <section id="lists">
+      <div class="list" id="across-wrap"><h2 id="across-h">across</h2><div class="list-scroll" tabindex="0" role="region" aria-labelledby="across-h"><ol id="across"></ol></div></div>
+      <div class="list" id="down-wrap"><h2 id="down-h">down</h2><div class="list-scroll" tabindex="0" role="region" aria-labelledby="down-h"><ol id="down"></ol></div></div>
+    </section>
+  </main>
+
+  <div id="done" hidden role="dialog" aria-labelledby="done-h">
+    <div class="done-box">
+      <h2 id="done-h">solved</h2>
+      <p><span id="done-time"></span>, <span id="done-extra"></span></p>
+      <button id="done-close">close</button>
+    </div>
+  </div>
+</div>
+
+<input id="kb" aria-label="Type answers" aria-describedby="cluebar" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<input id="rebus" hidden aria-label="Rebus entry" autocomplete="off" spellcheck="false">
+<input type="file" id="file" accept=".puz,.ipuz,.jpz,.xml,application/octet-stream" hidden>
+<div id="dropveil" aria-hidden="true"><p>drop to open</p></div>
+<div id="toast" hidden role="status"></div>
+
+<script src="js/model.js"></script>
+<script src="js/puz.js"></script>
+<script src="js/ipuz.js"></script>
+<script src="js/jpz.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js?v=2"></script>
+  <script src="/js/stats.js?v=1" defer></script>
+</body>
+</html>

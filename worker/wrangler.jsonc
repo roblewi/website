@@ -1,0 +1,12 @@
+// the home background's guest book of cities. deployed by cloudflare workers builds from this
+// folder (root directory: worker). the durable object keeps its own sqlite, so there is nothing
+// to create by hand and no secrets in here. optional: an ADMIN_KEY secret set in the dashboard
+// lets DELETE /cities/<id> remove a city, and opens /stats (visit counts for the site).
+{
+  "name": "home-cities",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }, { "name": "STATS", "class_name": "Stats" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }, { "tag": "v2", "new_sqlite_classes": ["Stats"] }],
+  "observability": { "enabled": true }
+}
