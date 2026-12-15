@@ -154,22 +154,7 @@
   const DISPLAY = COMMON + `
     uniform sampler2D uState;
     uniform vec2 uRes;
-    uniform float uTime, uDim, uMode, uPal, uEps, uRefl;
-    #ifdef GL_FRAGMENT_PRECISION_HIGH
-    #define HP highp
-    #else
-    #define HP mediump
-    #endif
-    // what the camera reports for a surface of emissivity uEps: the sensor sees eps * the surface's own
-    // radiance plus (1 - eps) * the surroundings it reflects, so T^4 is solved back out (kelvin / 300)
-    HP float tobj(HP float ta){
-      HP float a = ta * ta, r = uRefl * uRefl;
-      return sqrt(sqrt(max((a * a - (1.0 - uEps) * r * r) / uEps, 1e-4)));
-    }
-    float span(float l){                    // luminance is the apparent (eps = 1) temperature, 17 to 39 °c
-      HP float lo = tobj(290.15 / 300.0), hi = tobj(312.15 / 300.0);
-      return (tobj((290.15 + 22.0 * l) / 300.0) - lo) / (hi - lo);
-    }
+    uniform float uTime, uDim, uMode, uPal;
     vec3 ramp5(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){
       vec3 k = mix(a, b, smoothstep(0.0, 0.25, t));
       k = mix(k, c, smoothstep(0.25, 0.5, t));
@@ -178,7 +163,23 @@
     }
     vec3 thermal(float t){
       // after the palettes on flir's cameras: 0 ironbow, 1 arctic, 2 white hot, 3 rainbow hc, 4 lava,
-      // 5 glowbow, 6 black hot, 7 sepia, 8 fusion
+      // 5 glowbow, 6 black hot, 7 sepia, 8 fusion; then our own: 9 carolina, 10 aurora, 11 bands (rainbow in ten
+      // steps), 12 isotherm (gray with the hottest tenth flagged, as a camera's alarm does), 13 phosphor, 14 cubehelix
+      if (uPal > 13.5) {         // dave green's cubehelix: brightness rises steadily while the hue turns a full circle and a half
+        float a = 6.28318 * (0.5 / 3.0 + 1.0 - 1.5 * t), m = t * (1.0 - t) * 0.5;
+        return clamp(t + m * vec3(-0.14861 * cos(a) + 1.78277 * sin(a), -0.29227 * cos(a) - 0.90649 * sin(a), 1.97294 * cos(a)), 0.0, 1.0);
+      }
+      if (uPal > 12.5) return mix(vec3(0.0, 0.03, 0.0), vec3(0.25, 1.0, 0.35), pow(t, 1.2)) + vec3(0.6, 0.4, 0.6) * smoothstep(0.85, 1.0, t);
+      if (uPal > 11.5) {
+        vec3 hot = mix(vec3(0.9, 0.1, 0.05), vec3(1.0, 0.9, 0.2), smoothstep(0.9, 1.0, t));
+        return t > 0.9 ? hot : vec3(pow(t, 1.15) * 0.85);
+      }
+      if (uPal > 10.5) {
+        float q = (floor(t * 10.0) + 0.5) / 10.0;
+        return clamp(vec3(1.5 - abs(q * 4.0 - 3.0), 1.5 - abs(q * 4.0 - 2.0), 1.5 - abs(q * 4.0 - 1.0)), 0.0, 1.0) * (0.25 + 0.75 * step(0.1, t));
+      }
+      if (uPal > 9.5) return ramp5(t, vec3(0.01, 0.03, 0.02), vec3(0.04, 0.24, 0.18), vec3(0.12, 0.75, 0.56), vec3(0.48, 0.31, 0.84), vec3(0.95, 0.85, 1.0));
+      if (uPal > 8.5) return ramp5(t, vec3(0.02, 0.04, 0.09), vec3(0.07, 0.16, 0.29), vec3(0.25, 0.45, 0.65), vec3(0.48, 0.69, 0.83), vec3(1.0));
       if (uPal > 7.5) return ramp5(t, vec3(0.02, 0.0, 0.12), vec3(0.35, 0.05, 0.65), vec3(0.85, 0.1, 0.45), vec3(1.0, 0.6, 0.1), vec3(1.0, 1.0, 0.75));
       if (uPal > 6.5) return ramp5(t, vec3(0.05, 0.03, 0.01), vec3(0.28, 0.17, 0.08), vec3(0.55, 0.38, 0.2), vec3(0.8, 0.65, 0.45), vec3(1.0, 0.94, 0.82));
       if (uPal > 5.5) return vec3(pow(1.0 - t, 1.15));
@@ -213,7 +214,7 @@
         float tear = step(0.975, hash(vec2(row, tick))) * (hash(vec2(row, tick + 1.0)) - 0.5) * 0.08;
         uv.x += tear;
         col = rgbAt(uv, 1.5 / uRes.x + abs(tear) * 0.2);
-        col = thermal(span(lum(col)));   // the palette spans the corrected temperatures (auto range)
+        col = thermal(lum(col));
         col *= 0.88 + 0.12 * sin(gl_FragCoord.y * 3.14159);
       }
       col += (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.06;
@@ -370,45 +371,24 @@
     frame++;
   }
   function display(time) {
-    pass(progs.display, null, { uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uPal: hud.pal, uEps: hud.eps, uRefl: REFL / 300 });
+    pass(progs.display, null, { uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uPal: hud.pal });
     hud.draw(time);
   }
 
-  // the emissivity slider, bottom right like the other scene controls; only on thermal
-  const epsCtl = {
-    el: null,
-    show(on) {
-      if (on && !this.el) this.make();
-      if (this.el) { this.el.hidden = !on; if (on) this.sync(); }
-    },
-    make() {
-      const c = this.el = document.createElement("div");
-      c.id = "thermal-ctl"; c.className = "scene-ctl"; c.hidden = true;
-      c.title = "what the camera assumes the surface emits. lower it and the same image reads hotter (above 20 °c) and colder (below)";
-      c.innerHTML = '<label>emissivity ε <input type="range" min="0.1" max="1" step="0.01"> <output></output></label>';
-      const rng = c.querySelector("input");
-      let det = Math.round(hud.eps * 20);
-      rng.addEventListener("input", () => {
-        hud.eps = +rng.value; RLStore.set("thermal-eps", hud.eps); this.sync(); hud.lo = null;
-        if (!raf) still();
-        const d = Math.round(hud.eps * 20);                       // a camera-menu tick at every 0.05
-        if (d !== det) { det = d; const S = window.RLSound && RLSound.live("thermal"); if (S) S.tone(900 + 1800 * (1 - hud.eps), { v: 0.012, d: 0.03, send: 0.05 }); }
-        if (hud.eps <= 0.3 && window.RLAch) RLAch.unlock("gray");
-      });
-      document.body.appendChild(c);
-    },
-    sync() { if (!this.el) return; this.el.querySelector("input").value = hud.eps; this.el.querySelector("output").textContent = hud.eps.toFixed(2); },
-  };
-
   // ---------- thermal hud: a camera readout over the image. click cycles the palette ----------
   const PALS = [["ironbow", "#ff8a3d"], ["arctic", "#5fd8f0"], ["white hot", "#e8e8e8"], ["rainbow hc", "#9cff6a"], ["lava", "#ff6a3d"],
-    ["glowbow", "#ffb23d"], ["black hot", "#cfcfcf"], ["sepia", "#d9b48a"], ["fusion", "#ff5c8a"]];
-  // emissivity: the sensor sees eps * the surface's radiance plus (1 - eps) * the reflected surroundings
-  // (REFL, kelvin). luminance stands for the apparent temperature, 17 to 39 °c as if eps were 1; the
-  // camera solves T^4 back out. lower eps reads hotter above REFL and colder below it, so the scale widens
-  const REFL = 293.15, EPS0 = 0.95;
+    ["glowbow", "#ffb23d"], ["black hot", "#cfcfcf"], ["sepia", "#d9b48a"], ["fusion", "#ff5c8a"],
+    ["carolina", "#7bafd4"], ["aurora", "#3fe0a8"], ["bands", "#ffd24a"], ["isotherm", "#ff5a2a"], ["phosphor", "#6cff7a"], ["cubehelix", "#c99be0"]];
+  // hard-edged and computed scale-bar stops for bands and cubehelix, matching the shader
+  const rainbow = (t) => [1.5 - Math.abs(t * 4 - 3), 1.5 - Math.abs(t * 4 - 2), 1.5 - Math.abs(t * 4 - 1)];
+  const css = (c) => "rgb(" + c.map((v) => Math.round(255 * Math.min(1, Math.max(0, v)))).join(",") + ")";
+  const BANDS = [];
+  for (let i = 0; i < 10; i++) { const q = (i + 0.5) / 10, c = css(rainbow(q).map((v) => v * (i ? 1 : 0.25))); BANDS.push([i / 10, c], [(i + 1) / 10, c]); }
+  const HELIX = Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8, a = 2 * Math.PI * (0.5 / 3 + 1 - 1.5 * t), m = t * (1 - t) / 2, c = Math.cos(a), s = Math.sin(a);
+    return css([t + m * (-0.14861 * c + 1.78277 * s), t + m * (-0.29227 * c - 0.90649 * s), t + m * 1.97294 * c]);
+  });
   const hud = {
-    eps: Math.min(1, Math.max(0.1, +(RLStore.get("thermal-eps") || EPS0) || EPS0)),
     pal: +(RLStore.get("thermal-pal") || 0) % PALS.length, px: null, lo: null, hi: null, at: 0,
     cv: null, cx: null,
     ensure() {
@@ -422,7 +402,7 @@
       this.cv.width = Math.round(window.innerWidth * r); this.cv.height = Math.round(window.innerHeight * r);
       this.cx.setTransform(r, 0, 0, r, 0, 0); this.px = null;
     },
-    show(on) { if (on) this.ensure(); if (this.cv) this.cv.style.display = on ? "" : "none"; epsCtl.show(on); },
+    show(on) { if (on) this.ensure(); if (this.cv) this.cv.style.display = on ? "" : "none"; },
     sample() {                                   // read the state buffer: hottest, coldest, and under the pointer
       if (!this.px || this.px.length !== W * H * 4) this.px = new Uint8Array(W * H * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, this.px);
@@ -440,10 +420,7 @@
       if (!this.cv || MODES[mode] !== "thermal") return;
       if (frame % 8 === 1 || this.lo === null) this.sample();
       const x = this.cx, w = window.innerWidth, h = window.innerHeight, c = PALS[this.pal][1];
-      const e = this.eps, temp = (v) => {
-        const ta = 290.15 + 22 * v, k = Math.pow(Math.max((ta ** 4 - (1 - e) * REFL ** 4) / e, 1), 0.25);
-        return (k - 273.15).toFixed(1) + " °c";
-      };
+      const temp = (v) => (17 + v * 22).toFixed(1) + " °c";
       x.clearRect(0, 0, w, h);
       x.strokeStyle = c; x.fillStyle = c; x.lineWidth = 1; x.font = `12px ${'ui-monospace, "Cascadia Mono", Consolas, monospace'}`;
       // the reticle follows the pointer
@@ -462,20 +439,22 @@
       // the scale bar, in the right gutter
       const bx = w - Math.max(28, w * 0.03), by = h * 0.25, bh = h * 0.5;
       const g = x.createLinearGradient(0, by + bh, 0, by), stops = this.ramp();
-      stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
+      stops.forEach((col, i) => Array.isArray(col) ? g.addColorStop(col[0], col[1]) : g.addColorStop(i / (stops.length - 1), col));
       x.globalAlpha = 0.85; x.fillStyle = g; x.fillRect(bx, by, 8, bh); x.strokeRect(bx - 0.5, by - 0.5, 9, bh + 1);
       x.fillStyle = c; x.textAlign = "right";
       x.fillText(temp(1), bx - 6, by + 4); x.fillText(temp(0), bx - 6, by + bh + 4);
       x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal][0] + " · click to change", 0, 0); x.restore();
       // a timestamp, as on a camera
       x.textAlign = "left"; x.globalAlpha = 0.6;
-      x.fillText(`ir · ${new Date().toTimeString().slice(0, 8)} · ε ${this.eps.toFixed(2)} · refl ${(REFL - 273.15).toFixed(1)} °c`, Math.max(14, w * 0.02), h - 14);
+      x.fillText(`ir · ${new Date().toTimeString().slice(0, 8)} · emissivity ε 0.95`, Math.max(14, w * 0.02), h - 14);
       x.globalAlpha = 1;
     },
     ramp() {
       return [["#050014", "#520089", "#db0f47", "#ff8c05", "#fffac7"], ["#00051a", "#00408c", "#33d9f2", "#ffeb99"], ["#000", "#fff"], ["#000", "#3366ff", "#33ff66", "#ffee33", "#ff3311"],
         ["#00050d", "#00476b", "#731a73", "#f2591f", "#fff299"], ["#000", "#730000", "#f24d00", "#ffcc26", "#fffff2"], ["#fff", "#000"],
-        ["#0d0803", "#472b14", "#8c6133", "#cca673", "#fff0d1"], ["#05001f", "#590da6", "#d91a73", "#ff991a", "#ffffbf"]][this.pal];
+        ["#0d0803", "#472b14", "#8c6133", "#cca673", "#fff0d1"], ["#05001f", "#590da6", "#d91a73", "#ff991a", "#ffffbf"],
+        ["#050a17", "#12294a", "#4073a6", "#7bafd4", "#fff"], ["#020805", "#0a3d2e", "#1fbf8f", "#7a4fd6", "#f2d9ff"],
+        BANDS, [[0, "#000"], [0.9, "#bdbdbd"], [0.9, "#e61a0d"], [1, "#ffe633"]], [[0, "#000800"], [0.85, "#4ade5c"], [1, "#f0fff0"]], HELIX][this.pal];
     },
   };
   window.addEventListener("pointerdown", (e) => {

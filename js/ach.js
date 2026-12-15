@@ -30,7 +30,6 @@
     ["sound", "tonnetz, aloud", "on tonnetz, with the sound on.", "heard the chords."],
     ["presto", "presto", "on tonnetz, change the tempo.", "sped up (or slowed down) the chords."],
     ["thermal", "false color", "on thermal, click.", "changed the thermal palette."],
-    ["gray", "gray body", "on thermal, tell the camera it's looking at bare metal.", "turned the emissivity down and watched the same scene read hotter."],
     ["fourier", "convergence", "on fourier, take the circles away.", "drew a shape with one circle."],
     ["ghosts", "sixth sense", "on fourier, there's more than one shape if you ask.", "turned the ghosts on."],
     ["broke", "first one out", "on ruin, keep an eye on the gold line.", "watched the martingale player go broke before anyone else."],
