@@ -29,7 +29,7 @@
     { name: "penrose", group: "math", hint: "an endless zoom into a tiling that never repeats. the corner button colors tiles by direction", files: ["/js/scenes/penrose.js?v=6"] },
     { name: "tonnetz", group: "math", hint: "chords walking euler's lattice. click a triangle; tempo bottom right", files: ["/js/scenes/tonnetz.js?v=10"] },
     { name: "pendulums", group: "math", hint: "a pendulum wave. click to let them go again; time bottom right", files: ["/js/scenes/pendulums.js?v=5"] },
-    { name: "foucault", group: "math", hint: "a pendulum the earth turns under, at your latitude. click to let it go; drag the globe", files: ["/js/scenes/foucault.js?v=1"] },
+    { name: "foucault", group: "math", hint: "a pendulum the earth turns under, at your latitude. click to let it go; drag the globe", files: ["/js/scenes/foucault.js?v=2"] },
     { name: "dragon", group: "math", hint: "curves that grow by copying themselves. click for the next", files: ["/js/scenes/dragon.js?v=5"] },
     { name: "ulam", group: "math", hint: "primes on a spiral. click to switch spirals", files: ["/js/scenes/ulam.js?v=3"] },
     // chance
@@ -45,7 +45,7 @@
     { name: "strata", group: "fields", hint: "gases settling by weight. click to vent a puff; the corner button sets the heat", files: ["/js/scenes/strata.js?v=6"] },
     { name: "life", group: "fields", hint: "conway's game of life. drag to bring cells alive; the corner button lets them decay" },
     { name: "thermal", group: "fields", hint: "a thermal camera on a smeared signal. click to change the palette" },
-    { name: "home", group: "fields", hint: "the earth right now. drag to spin it; add your city bottom right", files: ["/js/scenes/home.js?v=11"] },
+    { name: "home", group: "fields", hint: "the earth right now. drag to spin it; add your city bottom right", files: ["/js/scenes/home.js?v=12"] },
     // previews: only by ?bg= link, never in the picker or the b key
     { name: "palimpsest", group: "words", hint: "drag across the text to scrape back to earlier drafts", preview: true, files: ["/js/scenes/palimpsest.js?v=3"] },
     { name: "palimpsest-a", group: "words", hint: "a study for palimpsest", preview: true, files: ["/js/scenes/palimpsest-studies.js?v=2"] },

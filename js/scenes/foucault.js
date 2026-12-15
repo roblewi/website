@@ -35,7 +35,7 @@
     if (m) return { lat: +m[1], src: "tz", place: rest.split("/").pop().replace(/_/g, " ").toLowerCase() };
     return { lat: 48.8462, src: "paris", place: "the panthéon, paris" };
   }
-  function saved() { try { const s = JSON.parse(localStorage.getItem("foucault-lat") || "null"); if (s && isFinite(s.lat)) return s; } catch (e) {} return null; }
+  function saved() { try { const s = JSON.parse(localStorage.getItem("foucault-lat") || "null"); if (s && s.src === "geo") localStorage.removeItem("foucault-lat"); else if (s && isFinite(s.lat)) return s; } catch (e) {} return null; }
   const keep = (s) => { try { localStorage.setItem("foucault-lat", JSON.stringify(s)); } catch (e) {} };
 
   // ---------- the physics: one exact solution, re-based whenever the latitude changes ----------
@@ -90,7 +90,7 @@
       this.lat = Math.max(-90, Math.min(90, lat)); this.src = src; this.place = place;
       const o = P.at(this.sim, {});
       P.base(this.sim, o.x, o.y, o.vx, o.vy, OMEGA * Math.sin(this.lat * Math.PI / 180));
-      keep({ lat: Math.round(this.lat * 10) / 10, src, place });
+      if (src !== "geo") keep({ lat: Math.round(this.lat * 10) / 10, src, place });
       if (window.RLSyncFoucault) RLSyncFoucault();
     },
     lay() {
@@ -342,7 +342,7 @@
   ctl.id = "foucault-ctl"; ctl.className = "scene-ctl"; ctl.hidden = true;
   ctl.innerHTML = '<button type="button" data-k="time"></button>' +
     '<label title="latitude: the equator never turns the plane, the poles turn it once a day"><span class="fc-lat">lat</span> <input type="range" min="-90" max="90" step="0.5" aria-label="latitude"> <output></output></label>' +
-    (navigator.geolocation ? '<button type="button" data-k="here" title="ask your browser where you are (it stays on this page)">here</button>' : "");
+    (navigator.geolocation ? '<button type="button" data-k="here" title="use your latitude for this session only">here</button>' : "");
   const small = matchMedia("(max-width: 700px)");
   const tb = ctl.querySelector('[data-k="time"]'), rng = ctl.querySelector("input"), out = ctl.querySelector("output"), here = ctl.querySelector('[data-k="here"]');
   function sync() {

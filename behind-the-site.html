@@ -85,7 +85,7 @@
 
   <section class="panel">
     <h2>achievements</h2>
-    <p>there are 56 things to find. the list lives in one file, <a href="https://github.com/roblewi/website/blob/main/js/ach.js" target="_blank" rel="noopener noreferrer"><code>js/ach.js</code></a>; any script that notices one calls <code>RLAch.unlock(id)</code>. progress is kept in the browser's local storage and nothing leaves it. saved data that is missing, blocked, or malformed is read as a fresh start rather than an error. on <a href="/achievements">the achievements page</a> the script runs in the head, so the list is built before the first paint and nothing shifts as it fills in. on phones, hints that say "hover" or "type" become "tap" or "hold".</p>
+    <p>there are 55 things to find. the list lives in one file, <a href="https://github.com/roblewi/website/blob/main/js/ach.js" target="_blank" rel="noopener noreferrer"><code>js/ach.js</code></a>; any script that notices one calls <code>RLAch.unlock(id)</code>. progress is kept in the browser's local storage and nothing leaves it. saved data that is missing, blocked, or malformed is read as a fresh start rather than an error. on <a href="/achievements">the achievements page</a> the script runs in the head, so the list is built before the first paint and nothing shifts as it fills in. on phones, hints that say "hover" or "type" become "tap" or "hold".</p>
   </section>
 
   <section class="panel">
@@ -95,7 +95,7 @@
       <li>scene code is fetched on demand, so a page downloads only the background it draws.</li>
       <li>thermal runs at about a third of screen resolution in a low-power webgl context.</li>
       <li>penrose caches each level of the tiling as paths and rebuilds them only when the view moves past them, instead of walking every tile each frame.</li>
-      <li>system fonts and no external requests for the pages themselves.</li>
+      <li>system fonts. the visitor map and page counts use a cloudflare worker.</li>
     </ul>
   </section>
 
@@ -112,14 +112,14 @@
   <script src="js/scenes.js?v=54"></script>
   <script src="js/flow.js?v=33"></script>
   <script src="js/scenes/attractor.js?v=7"></script>
-  <script src="js/scenes/registry.js?v=9"></script>
+  <script src="js/scenes/registry.js?v=10"></script>
   <script src="js/glitch.js?v=43"></script>
   <script src="js/picker.js?v=12"></script>
   <script src="js/melt.js?v=33"></script>
   <script src="js/gloss.js?v=6"></script>
-  <script src="js/eggs.js?v=9"></script>
-  <script src="js/ach.js?v=24"></script>
+  <script src="js/eggs.js?v=10"></script>
+  <script src="js/ach.js?v=25"></script>
   <script src="js/sound.js?v=9"></script>
-  <script src="/js/stats.js?v=2" defer></script>
+  <script src="/js/stats.js?v=3" defer></script>
 </body>
 </html>

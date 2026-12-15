@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-page="privacy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>privacy · robert lewison</title>
+  <meta name="description" content="what this site counts and what stays in your browser.">
+  <link rel="canonical" href="https://roblewi.com/privacy">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="privacy · robert lewison">
+  <meta property="og:description" content="what this site counts and what stays in your browser.">
+  <meta property="og:url" content="https://roblewi.com/privacy">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+</head>
+<body data-glitch="privacy">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main">
+
+  <section class="panel" style="margin-top:1rem">
+    <h1 class="glitch" data-text="privacy">privacy</h1>
+    <p>i count visits without cookies. you can <a id="notrack" href="?notrack">opt out</a> in this browser. i also skip visits when your browser sends do not track or global privacy control.</p>
+    <h2>what i count</h2>
+    <p>i keep daily totals for pages, countries, and referrals from a few sites like google and linkedin. these are separate counts. i don't keep a list of which pages you visited or which poems you read.</p>
+    <p>to estimate daily visitors, the counter combines your ip address and browser information with a random value that changes each day. it keeps a temporary hash until the daily reset. the totals stay. the counter doesn't save the ip address itself.</p>
+    <h2>what stays in your browser</h2>
+    <p>your preferences, opt-out choice, achievements, and saved crosswords stay in this browser. clearing site data removes them. words you type on the split-flap board are looked up locally.</p>
+    <p>the pendulum can use your latitude if you ask it to. that reading stays on the page. if you set the latitude by hand, the site remembers it.</p>
+    <h2>the visitor map</h2>
+    <p>adding a city is optional. the city and any display name you enter are public. the map also records the country and time of submission and uses a temporary address hash to limit repeat submissions. <a href="/contact">contact me</a> if you'd like an entry removed.</p>
+    <p class="meta">github pages hosts the site. cloudflare runs the counter and visitor map.</p>
+  </section>
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=10"></script>
+  <script src="js/glitch.js?v=43"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=10"></script>
+  <script src="js/ach.js?v=25"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="/js/stats.js?v=3" defer></script>
+</body>
+</html>

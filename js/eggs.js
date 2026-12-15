@@ -1,6 +1,4 @@
-/* small things for people who poke around: a note in the console, a tab title that asks you back
- * in one of the languages i've studied, a background you can summon by typing its name, and
- * a few words that explain themselves if you type them. "?" lists the keys. */
+/* keyboard shortcuts, local word definitions and easter eggs */
 (function () {
   "use strict";
   const toastEl = document.createElement("div");
@@ -12,16 +10,7 @@
     clearTimeout(hideTimer); hideTimer = setTimeout(() => toastEl.classList.remove("on"), ms || 5000);
   }
 
-  console.log("%cr%cl%c  robert lewison", "font:italic 22px Georgia;background:#1c1a20;color:#f2efe6;padding:2px 7px", "font:italic 22px Georgia;background:#1c1a20;color:#f2efe6;padding:2px 7px;margin-left:2px", "font:13px monospace;color:#999");
-  console.log("hello. the backgrounds are plain canvas, one file each in /js/scenes. try typing the name of one (home, ulam, squares...) anywhere on the page, or press ?. and say hello().");
-
-  // the tab asks you back
-  const BACK = ["come back", "вернись", "vuelve", "komm zurück", "torna", "回来", "戻ってきて", "वापस आओ", "กลับมา", "atgriezies", "întoarce-te", "kom tillbaka"];
-  const title = document.title;
-  document.addEventListener("visibilitychange", () => {
-    document.title = document.hidden ? BACK[(Math.random() * BACK.length) | 0] + " · " + title : title;
-    if (!document.hidden && window.RLAch) RLAch.unlock("back");
-  });
+  console.log("hello. try hello()");
 
   // words that explain themselves
   const WORDS = {
@@ -32,8 +21,7 @@
     zugzwang: "having to move, when every move makes things worse", gloaming: "twilight; dusk", gelid: "icy; extremely cold",
     ossuary: "a place where bones are kept", liminal: "at a threshold; between one state and the next",
   };
-  // on flap, any word typed flips onto the board, with its meaning: from the site's own notes if it has
-  // one, otherwise from a free dictionary (dictionaryapi.dev; the word is all that is sent)
+  // Typing on the board never triggers a network request.
   let fbuf = "", fTimer = 0, pend = 0;
   const onFlap = () => document.documentElement.dataset.bg === "flap" && window.RLScenes && RLScenes.flap && RLScenes.flap.say;
   const esc = (v) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -43,16 +31,6 @@
     RLScenes.flap.say(w);
     const own = (window.RLGloss && RLGloss.get(w)) || WORDS[w];
     if (own) { toast(/^[а-яё]/.test(w) ? own : `<i>${esc(w)}</i> · ${own}`, 7000); if (window.RLAch) RLAch.word(w); return; }
-    if (!/^[a-z][a-z' -]*$/.test(w)) { toast(`<i>${esc(w)}</i> · <small>no definition on file</small>`, 5000); return; }
-    toast(`<i>${esc(w)}</i> · <small>looking it up…</small>`, 8000);
-    fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w))
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((j) => {
-        const m = j[0].meanings[0], d = m.definitions[0].definition.replace(/\.$/, "").toLowerCase();
-        if (window.RLGloss) RLGloss.add(w, d);
-        toast(`<i>${esc(w)}</i> · <small>${esc(m.partOfSpeech || "")}</small> ${esc(d)}`, 9000);
-      })
-      .catch((st) => toast(`<i>${esc(w)}</i> · <small>${st === 404 ? "not in the dictionary" : "couldn't reach the dictionary"}</small>`, 5000));
   }
   // "?" lists the keys; on a phone it says what to tap instead
   const touchy = matchMedia("(hover: none), (pointer: coarse)").matches;

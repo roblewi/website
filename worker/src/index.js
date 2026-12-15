@@ -11,7 +11,7 @@
  *   GET  /admin/adds        every submission with its name, country, and time   } Authorization:
  *   DELETE /adds/<n>        remove one submission                                } Bearer <ADMIN_KEY>
  *   DELETE /cities/<id>     remove a city and everything added with it           }
- *   POST /v, GET /stats, GET /admin/stats   cookieless visit counts for the site: see stats.js
+ *   POST /counts, GET /stats, GET /admin/stats   cookieless visit counts for the site: see stats.js
  *
  * limits: 3 adds an hour and 6 a day from one address (kept only as a salted daily hash), and 150
  * new cities a day overall. everything lives in one durable object with sqlite storage.
@@ -20,7 +20,7 @@ import { DurableObject } from "cloudflare:workers";
 import GAZ from "../cities.txt";
 import ADMIN from "./admin.html";
 import STATS from "./stats.html";
-import { Stats, cleanBack, cleanPath, cleanRef, cleanTag, device, isBot } from "./stats.js";
+import { Stats, isBot } from "./stats.js";
 export { Stats };
 
 const ORIGINS = [/^https:\/\/(www\.)?roblewi\.com$/, /^https:\/\/roblewi\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
@@ -104,7 +104,6 @@ export class Book extends DurableObject {
   }
 }
 
-const clip = (s, n) => (typeof s === "string" ? s.slice(0, n) : "");
 
 async function hash(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -122,37 +121,26 @@ export default {
     const admin = () => !!env.ADMIN_KEY && req.headers.get("Authorization") === "Bearer " + env.ADMIN_KEY;
     const p = url.pathname.replace(/\/+$/, "") || "/";
 
-    if (p === "/v" && req.method === "POST") {
+    // Old cached pages may still post events. Do not parse or save them.
+    if (p === "/v") return new Response(null, { status: 204, headers: cors });
+    if (p === "/counts" && req.method === "POST") {
       const ok = new Response(null, { status: 204, headers: cors });
       const ua = req.headers.get("User-Agent") || "";
-      if (!cors["Access-Control-Allow-Origin"] || isBot(ua)) return ok;
+      if (!cors["Access-Control-Allow-Origin"] || isBot(ua) ||
+          req.headers.get("DNT") === "1" || req.headers.get("Sec-GPC") === "1") return ok;
       let b;
-      try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch (e) { return ok; }
-      if (!b || typeof b.id !== "string" || !/^[a-z0-9]{8,24}$/.test(b.id)) return ok;
-      const stats = env.STATS.get(env.STATS.idFromName("site"));
-      if (b.t === "e") {
-        const n = (x, hi) => Math.max(0, Math.min(hi, Math.round(+x) || 0));
-        const poems = Array.isArray(b.poems) ? b.poems.map(cleanTag).filter(Boolean).slice(0, 60).join(",") : "";
-        await stats.end(b.id, n(b.s, 86400), n(b.d, 100), poems);
-        return ok;
-      }
-      const path = cleanPath(b.p);
-      if (!path) return ok;
-      const cf = req.cf || {}, d = device(ua);
-      await stats.view({
-        id: b.id, path, ref: cleanRef(b.r), via: cleanPath(b.via) || "", tag: cleanTag(b.tag),
-        country: clip(cf.country, 2), region: clip(cf.region, 60), city: clip(cf.city, 60), network: clip(cf.asOrganization, 80),
-        kind: d.kind, browser: d.browser, os: d.os, back: cleanBack(b.b),
-      }, req.headers.get("CF-Connecting-IP") || "?", ua);
+      try { b = JSON.parse((await req.text()).slice(0, 200)); } catch { return ok; }
+      if (!b || typeof b.page !== "string") return ok;
+      await env.STATS.get(env.STATS.idFromName("site")).view(
+        b.page, b.source, req.cf?.country, req.headers.get("CF-Connecting-IP") || "?", ua);
       return ok;
     }
     if (p === "/stats" && req.method === "GET")
       return new Response(STATS, { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });
     if (p === "/admin/stats" && req.method === "GET") {
       if (!admin()) return json(403, { error: "no." });
-      const days = Math.max(1, Math.min(400, +url.searchParams.get("days") || 30));
-      const focus = cleanPath(url.searchParams.get("focus") || "/writing") || "/writing";
-      return json(200, await env.STATS.get(env.STATS.idFromName("site")).report(days, focus), { "Cache-Control": "no-store" });
+      const days = Math.max(1, Math.min(400, Math.floor(+url.searchParams.get("days")) || 30));
+      return json(200, await env.STATS.get(env.STATS.idFromName("site")).report(days), { "Cache-Control": "no-store" });
     }
     if (p === "/admin" && req.method === "GET")
       return new Response(ADMIN, { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });

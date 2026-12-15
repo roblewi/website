@@ -10,15 +10,14 @@
     ["explore", "nothing in the way", "put the page away for a while.", "explored a background with the page out of the way."],
     ["ten", "window shopping", "ten of them, at least.", "saw ten backgrounds."],
     ["all", "grand tour", "every last one.", "saw every background."],
-    ["summon", "summoner", "you don't need the button. just say the name.", "typed a background's name to jump to it."],
+    ["summon", "summoner", "type a background's name.", "typed a background's name to jump to it."],
     ["word", "lexicon", "anfractuous, for instance. type it.", "made a rare word define itself."],
-    ["words", "word hoard", "five of them.", "made five rare words define themselves."],
+    ["words", "word hoard", "find five different words.", "made five rare words define themselves."],
     ["rosetta", "rosetta", "some words on the board can't be typed. hover one.", "hovered a word in another script."],
     ["qed", "q.e.d.", "hover an equation.", "hovered an equation and got its name."],
     ["shiny", "shiny", "on flap, one word in a hundred is special. keep watching.", "saw a shiny word land on flap."],
     ["keys", "rtfm", "a single key will tell you the rest.", "pressed ? for the keys."],
     ["still", "stillness", "make it all stop.", "turned the motion off."],
-    ["back", "вернись", "leave, then come back.", "left the tab and came back to a plea in another language."],
     ["rainbow", "no leprechauns here", "the name in the corner, nineteen times, quickly.", "clicked the name nineteen times."],
     ["flip", "транслит", "the two letters in the corner. hover.", "turned rl into рл."],
     ["melt", "meltdown", "move slowly across a big title.", "melted a title."],
@@ -64,7 +63,7 @@
   // on a phone there's no hovering and no keyboard, so the hints say what to tap instead
   if (matchMedia("(hover: none), (pointer: coarse)").matches) {
     const T = {
-      summon: "you don't need the button. hold a finger on the background and say the name.",
+      summon: "you don't need the button. hold a finger on the background and type its name.",
       word: "anfractuous, for instance. hold a finger on the background and write it.",
       rosetta: "some words on the board can't be typed. tap one.",
       qed: "tap an equation.",

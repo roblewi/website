@@ -32,28 +32,17 @@
 </style>
 </head>
 <body>
-<h1>who's reading</h1>
+<h1>site traffic</h1>
 <p><input id="key" type="password" placeholder="admin key" size="30"> <button id="go">show</button>
   <span id="ranges"></span> <span id="msg" class="dim"></span></p>
 <div id="out"></div>
-<p class="note">a visitor is one browser on one address for one day: the same person tomorrow counts again, and two people
-  behind one office network on the same browser count once. "people" fixes the first half: each browser remembers only the
-  date of its last visit, so someone who comes back three times this month counts once. it overcounts a little (a phone and
-  a laptop are two people, and private windows or cleared browsers look new every time) and only starts on the day it went live. "network" is whoever owns the address (an isp, a university,
-  sometimes a company). bots, do-not-track browsers, and anyone who has opened the site with ?notrack aren't counted.
-  give someone a link with ?ref=their-name on the end and their visits show up under "links" (and on each visit).</p>
+<p class="note">daily visitors are estimates. a returning browser can count once each day. page, referral and country totals count views separately. referral and country totals start with the new counter.</p>
 <script>
   const $ = (s) => document.querySelector(s), keyEl = $("#key"), out = $("#out"), msg = $("#msg");
   const RANGES = [[1, "today"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "year"]];
   let days = +(localStorage.getItem("stats-days") || 30);
   keyEl.value = localStorage.getItem("home-admin") || "";
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const dur = (s) => s == null ? "" : s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m " + (s % 60) + "s" : Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m";
-  const place = (v) => [v.city, v.region && v.region !== v.city ? v.region : "", v.country].filter(Boolean).join(", ");
-  const before = (v) => v.back == null ? "" : v.back >= 100000 ? "first visit" : v.back === 0 ? "today" : "after " + v.back + (v.back === 1 ? " day" : " days");
-  const from = (v) => [v.tag ? "link: " + v.tag : "", v.ref, v.via ? "via " + v.via : ""].filter(Boolean).join(" · ") || "direct";
-
   for (const [d, label] of RANGES) {
     const b = el("button", d === days ? "on" : "", label);
     b.onclick = () => { days = d; localStorage.setItem("stats-days", d); document.querySelectorAll("#ranges button").forEach((x) => x.classList.toggle("on", x === b)); load(); };
@@ -76,7 +65,7 @@
     wrap.append(t);
     return wrap;
   }
-  const counts = (title, rows, label = "") => table(title, rows, [{ h: label, f: (r) => r.k }, { h: "visitors", n: 1, f: (r) => r.visitors }, { h: "views", n: 1, f: (r) => r.views }]);
+  const counts = (title, rows, label = "") => table(title, rows, [{ h: label, f: (r) => r.k }, { h: "views", n: 1, f: (r) => r.views }]);
 
   // views per day: one series, so one color and no legend; hover a day for its numbers
   function chart(series, n) {
@@ -90,7 +79,7 @@
     const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
     pts.forEach((p, i) => {
       const g = mk("g", {}), h = (base - top) * p.views / max, bw = Math.max(1, w - 2);
-      const tip = mk("title", {}); tip.textContent = `${p.day}: ${p.visitors} visitors${p.fresh ? ` (${p.fresh} new)` : ""}, ${p.views} views`;
+      const tip = mk("title", {}); tip.textContent = `${p.day}: ${p.visitors} visitors, ${p.views} views`;
       g.append(tip, mk("rect", { class: "hit", x: i * w, y: 0, width: w, height: H }));
       if (p.views) g.append(mk("rect", { class: "bar", x: i * w + 1, y: base - h, width: bw, height: h, rx: Math.min(2, bw / 2) }));
       svg.append(g);
@@ -106,42 +95,16 @@
     msg.className = "dim"; msg.textContent = "loading…";
     const r = await fetch("/admin/stats?days=" + days, { headers: { Authorization: "Bearer " + keyEl.value }, cache: "no-store" });
     if (r.status === 403) { msg.textContent = "wrong key (or ADMIN_KEY isn't set in cloudflare)."; msg.className = "err"; out.textContent = ""; return; }
-    const s = await r.json(), W = s.writing, S = s.site, range = RANGES.find((x) => x[0] === days)[1];
+    const s = await r.json(), S = s.site, range = RANGES.find((x) => x[0] === days)[1];
     msg.textContent = s.allTime.since ? "counting since " + s.allTime.since : "nothing counted yet.";
     out.textContent = "";
 
     out.append(el("h2", "", "whole site"));
-    out.append(tiles([[S.totals.visitors, "visitors, " + range], [S.totals.views, "views, " + range], [s.allTime.site.visitors, "visitors, all time"], [s.allTime.site.views, "views, all time"]]));
-    if (s.allTime.peopleSince) {
-      out.append(el("h3", "", "different people (since " + s.allTime.peopleSince + ")"));
-      out.append(tiles([[S.people.people, "people, " + range], [S.people.new, "first time, " + range], [S.people.returning, "came back, " + range], [s.allTime.people, "people, all time"]]));
-    }
+    out.append(tiles([[S.totals.visitors, "sum of daily visitors, " + range], [S.totals.views, "views, " + range], [s.allTime.site.visitors, "sum of daily visitors, all time"], [s.allTime.site.views, "views, all time"]]));
     if (days > 1) out.append(chart(S.series, days));
-    const g2 = el("div", "grid");
-    g2.append(counts("pages", S.pages), counts("came from", S.refs), counts("links (?ref=)", S.tags), counts("countries", S.countries),
-      counts("cities", S.cities), counts("networks", S.networks), counts("devices", S.devices), counts("browsers", S.browsers));
-    out.append(g2);
-    const rw = el("div", "wrap visits");
-    rw.append(table("latest views", S.recent, [
-      { h: "when", f: (v) => when(v.at) }, { h: "page", f: (v) => v.path }, { h: "where", f: place }, { h: "network", f: (v) => v.network },
-      { h: "from", f: from }, { h: "device", f: (v) => v.device }, { h: "stayed", n: 1, f: (v) => dur(v.secs) },
-    ]));
-    out.append(rw);
-    out.append(el("h2", "", "writing (" + s.focus + ")"));
-    out.append(tiles([[W.totals.visitors, "visitors, " + range], [W.totals.views, "views, " + range], [s.allTime.focus.visitors, "visitors, all time"], [s.allTime.focus.views, "views, all time"]]));
-    if (days > 1) out.append(chart(W.series, days));
-    const g1 = el("div", "grid");
-    g1.append(table("poems read (on screen 8 s+)", W.poems, [{ h: "", f: (r) => r.k }, { h: "reads", n: 1, f: (r) => r.n }]), counts("came from", W.refs));
-    out.append(g1);
-    const vw = el("div", "wrap visits");
-    vw.append(table("each visit, newest first", W.visits, [
-      { h: "when", f: (v) => when(v.at) }, { h: "where", f: place }, { h: "network", f: (v) => v.network },
-      { h: "from", f: from }, { h: "device", f: (v) => v.device + " · " + v.os + " · " + v.browser },
-      { h: "stayed", n: 1, f: (v) => dur(v.secs) }, { h: "read", n: 1, f: (v) => v.depth == null ? "" : v.depth + "%" },
-      { h: "poems", f: (v) => v.poems.split(",").join(", ") }, { h: "pages that day", n: 1, f: (v) => v.pages }, { h: "back", f: before },
-    ]));
-    out.append(vw);
-
+    const grid = el("div", "grid");
+    grid.append(counts("pages", S.pages), counts("referrals", S.refs), counts("countries", S.countries));
+    out.append(grid);
   }
   $("#go").onclick = load;
   keyEl.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });

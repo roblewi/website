@@ -404,8 +404,8 @@
   ctl.innerHTML = '<button type="button" class="home-open">add your city</button>' +
     '<form hidden><div class="home-row"><label class="vh" for="home-q">your city</label><input id="home-q" type="text" autocomplete="off" spellcheck="false" placeholder="your city" ' +
     'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-opts"><button type="button" class="home-x" aria-label="close">×</button></div>' +
-    '<div class="home-row"><label class="vh" for="home-by">your name, if you like</label><input id="home-by" type="text" maxlength="24" autocomplete="nickname" placeholder="your name (optional)">' +
-    '<button type="submit" class="home-add">add</button></div><ul id="home-opts" role="listbox" hidden></ul></form><span class="home-msg" role="status"></span>';
+    '<div class="home-row"><label class="vh" for="home-by">display name (optional)</label><input id="home-by" aria-describedby="map-note" type="text" maxlength="24" autocomplete="nickname" placeholder="display name (optional)">' +
+    '<button type="submit" class="home-add" aria-describedby="map-note">add</button></div><small class="home-row" id="map-note">your city and any name you enter will be public.</small><ul id="home-opts" role="listbox" hidden></ul></form><span class="home-msg" role="status"></span>';
   const openB = ctl.querySelector(".home-open"), form = ctl.querySelector("form"), inp = ctl.querySelector("#home-q"), byIn = ctl.querySelector("#home-by"),
     ul = ctl.querySelector("ul"), msg = ctl.querySelector(".home-msg");
   let opts = [], hi = 0, busy = false, live = false, chosen = null;
