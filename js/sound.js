@@ -344,9 +344,10 @@
           const terms = Sr.terms.filter((T) => T.k !== 0 && Math.abs(T.k) <= 24).slice(0, Math.min(sc.N, 14)), tot = terms.reduce((s, T) => s + T.amp, 0) || 1;
           bank = terms.map((T) => ({ w: T.amp / tot, o: S.drone(hz(48) * Math.abs(T.k) * (T.k < 0 ? 1.003 : 1), { pan: Math.sign(T.k) * Math.min(0.7, Math.abs(T.k) / 4), send: 0.35 }) }));
         }
-        bank.forEach((b) => b.o.set(null, 0.03 * b.w * level, 0.15));
+        bank.forEach((b) => b.o.set(null, 0.016 * b.w * level, 0.15));
         // the timelapse: each circle as it joins is a short sine at its own harmonic, in its own ear;
-        // the first few are clear notes, the rest a rising shimmer, and the 200th rings like a bell
+        // the first few are clear notes, the rest a rising shimmer, and the 200th rings like a bell.
+        // kept soft: event peaks near -30 dBFS, drone near -42
         const L = sc.tl;
         if (!L) { heard = 0; return; }
         if (L.n < heard) heard = 0;
@@ -354,9 +355,9 @@
           const T = Sr.terms[heard]; if (!T || T.k === 0) continue;
           let f = hz(48) * Math.abs(T.k); while (f > 2400) f /= 2;
           const early = heard < 12;
-          if (early || S.gate("fourier-lapse", 55)) S.tone(f * (T.k < 0 ? 1.003 : 1), { v: early ? 0.018 : 0.009, d: early ? 0.9 : 0.28, pan: Math.sign(T.k) * Math.min(0.7, Math.abs(T.k) / 6), send: 0.45 });
+          if (early || S.gate("fourier-lapse", 55)) S.tone(f * (T.k < 0 ? 1.003 : 1), { v: early ? 0.009 : 0.004, d: early ? 0.9 : 0.28, lp: 1800, pan: Math.sign(T.k) * Math.min(0.7, Math.abs(T.k) / 6), send: 0.45 });
         }
-        if (L.n >= Sr.terms.length && !L.rang) { L.rang = true; S.bell(hz(72), { v: 0.02, d: 2.6, send: 0.6 }); S.bell(hz(79), { v: 0.012, d: 2.2, send: 0.6, at: 0.09 }); }
+        if (L.n >= Sr.terms.length && !L.rang) { L.rang = true; S.bell(hz(72), { v: 0.008, d: 2.6, lp: 1500, send: 0.6 }); S.bell(hz(79), { v: 0.005, d: 2.2, lp: 1500, send: 0.6, at: 0.09 }); }
       } };
     },
     // crossword: a pencil stroke for each letter written in, two soft notes when an entry is done.
