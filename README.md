@@ -18,12 +18,12 @@ the backgrounds are a collection of things i thought would be interesting to vis
 
 most use canvas 2d. some use webgl.
 
-- `js/glitch.js` — rendering and background switching
-- `js/scenes.js` — several of the original backgrounds
-- `js/scenes/` — individual scenes
-- `js/scenes/registry.js` — scene metadata and lazy loading
-- `js/picker.js` — background selection
-- `js/sound.js` — audio
+- `js/glitch.js` ~ rendering and background switching
+- `js/scenes.js` ~ several of the original backgrounds
+- `js/scenes/` ~ individual scenes
+- `js/scenes/registry.js` ~ scene metadata and lazy loading
+- `js/picker.js` ~ background selection
+- `js/sound.js` ~ audio
 
 the math on the split-flap display is pre-rendered with mathjax using `scripts/build-tex.cjs`.
 
