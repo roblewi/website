@@ -53,9 +53,9 @@ $env:SIM_ROOT = (Get-Location).Path
 
 ## other
 
-- `worker/` — cloudflare worker for the visitor map and analytics
-- `papers/` — academic writing and math problems
-- `scripts/` — development utilities
+- `worker/` ~ cloudflare worker for the visitor map and analytics
+- `papers/` ~ academic writing and math problems
+- `scripts/` ~ development utilities
 
 ## credits
 
