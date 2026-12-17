@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="theme-color" content="#07060a">
-  <link rel="stylesheet" href="css/style.css?v=52">
+  <link rel="stylesheet" href="css/style.css?v=53">
 </head>
 <body data-glitch="projects|проекты|build">
   <a class="skip" href="#main">skip to content</a>
@@ -50,7 +50,8 @@
   <article class="panel project" id="crucible">
     <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">puzzles</span>
     <h2>crucible<small>a crossword player for the browser</small></h2>
-    <p>i wrote crucible to solve crosswords in the browser. it supports .puz, .ipuz, and .jpz files, including puzzles with rebuses, circled letters, and barred grids. integral was the first crossword i made.</p>
+    <p>i wrote crucible to solve crosswords in the browser. it supports .puz, .ipuz, and .jpz files, including puzzles with rebuses, circled letters, and barred grids, with check and reveal, a pencil mode, a timer, and progress saved for each puzzle. integral was the first crossword i made.</p>
+    <p>.puz is a binary format from the nineties, read byte by byte here, checksums and all. some .puz files lock their answers with a four-digit key that scrambles the grid column by column. the file still carries a checksum of the real answer, so crucible tries all 10,000 keys and keeps the one whose unscrambled grid matches it.</p>
     <p><a href="crucible/" target="_blank" rel="noopener">open crucible</a> · <a href="crucible/?p=puzzles/integral.ipuz" target="_blank" rel="noopener">solve integral</a></p>
   </article>
   <article class="panel project" id="math-router">
@@ -66,7 +67,7 @@
   <article class="panel project" id="this-site">
     <span class="tag hot">2026</span><span class="tag">javascript</span><span class="tag">webgl</span>
     <h2>this site<small>plain html, css, and javascript</small></h2>
-    <p>i made about thirty backgrounds for this site, including a galton board and a crossword that goes on forever. most are interactive. pick one with the bg button and <a href="#" data-explore>put the page away</a>. some <a href="/achievements">achievements</a> are hidden around the site.</p>
+    <p>i made about thirty backgrounds for this site, including a galton board and a crossword that goes on forever. most are the math itself rather than an animation of it: a foucault pendulum swinging at your latitude, ζ(½ + it) summed live up the critical line, seven ways to π (one of them doubles its correct digits every step), and a thermal camera whose palettes anyone can remix. <a href="#" data-explore>put the page away</a> to see one whole. some <a href="/achievements">achievements</a> are hidden around the site.</p>
   </article>
   <section class="panel">
     <h2>puzzles</h2>
@@ -99,18 +100,18 @@
   <p class="explore-link"><a href="#" data-explore>admire!</a></p>
   </main>
   <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
-  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/flapwords.js?v=2"></script>
   <script src="js/scenes.js?v=54"></script>
   <script src="js/flow.js?v=33"></script>
-  <script src="js/scenes/attractor.js?v=7"></script>
-  <script src="js/scenes/registry.js?v=10"></script>
-  <script src="js/glitch.js?v=46"></script>
-  <script src="js/picker.js?v=13"></script>
+  <script src="js/scenes/attractor.js?v=8"></script>
+  <script src="js/scenes/registry.js?v=17"></script>
+  <script src="js/glitch.js?v=50"></script>
+  <script src="js/picker.js?v=15"></script>
   <script src="js/melt.js?v=33"></script>
   <script src="js/gloss.js?v=6"></script>
   <script src="js/eggs.js?v=10"></script>
-  <script src="js/ach.js?v=25"></script>
-  <script src="js/sound.js?v=10"></script>
+  <script src="js/ach.js?v=29"></script>
+  <script src="js/sound.js?v=13"></script>
   <script src="/js/stats.js?v=3" defer></script>
 </body>
 </html>

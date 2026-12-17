@@ -7,7 +7,7 @@
  *   terdragon: two copies, the first swung 120°, the second carried along at the end of the first.
  *   twin dragon: two heighway dragons joined at both ends, the second the first turned half round.
  *     together they make a tile.
- *   fudgeflake: three terdragons round a triangle, each growing on its own side. also a tile.
+ *   fudgeflake: three terdragons around a triangle, each growing on its own side. also a tile.
  *   alternate folding: the paper strip again, but each fold goes the opposite way to the last.
  * the camera settles on a frame that holds the whole swing before it starts, so it doesn't chase
  * the curve. colored along its length. click or tap to grow the next one.
@@ -43,7 +43,7 @@
     { name: "terdragon", gens: 9, angle: 2 * Math.PI / 3, rule: "two copies: one swung 120°, one carried on its end", fact: "touching, never crossing", grow: terdragon },
     { name: "twin dragon", gens: 13, angle: Math.PI / 2, start: [[0, 0], [1, 0], [0, 0]], rule: "two heighway dragons end to end, one turned half round", fact: "a closed tile",
       grow: (P, a) => sides(P, 2, heighway, a) },
-    { name: "fudgeflake", gens: 8, angle: 2 * Math.PI / 3, start: tri.concat([tri[0]]), sign: -1, rule: "three terdragons round a triangle, each growing on its side", fact: "a closed tile",
+    { name: "fudgeflake", gens: 8, angle: 2 * Math.PI / 3, start: tri.concat([tri[0]]), sign: -1, rule: "three terdragons around a triangle, each growing on its side", fact: "a closed tile",
       grow: (P, a) => sides(P, 3, terdragon, a) },
     { name: "alternate folding", gens: 14, angle: Math.PI / 2, alt: true, rule: "fold the strip again, each fold the other way to the last", fact: "none crossing", grow: heighway },
   ];
@@ -92,14 +92,26 @@
         x.stroke();
       }
       const lx = Math.max(14, w * 0.02), fs = Math.max(12, Math.min(14, h * 0.016));
-      x.textAlign = "left"; x.font = `italic ${Math.round(fs * 1.6)}px ${SERIF}`; x.fillStyle = "rgba(236,240,240,0.85)";
-      x.fillText(label, lx, h - fs * 3.9);
+      x.textAlign = "left";
       const facts = `${(Q.length - 1).toLocaleString("en-US")} segments, ${this.C.fact}`;
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(210,225,230,0.55)";
-      const wide = Math.max(x.measureText(this.C.rule).width, x.measureText(facts).width) || 1;   // shrink to fit a phone
-      if (wide > w - 2 * lx) x.font = `${Math.max(8, fs * (w - 2 * lx) / wide).toFixed(1)}px ${MONO}`;
-      x.fillText(this.C.rule, lx, h - fs * 2.4);
-      x.fillText(facts, lx, h - fs);
+      // the lines stay in the left gutter while the page is up (wrapped, not run under the panel); a
+      // phone or explore mode has the whole width, and shrinks the text only if a line still won't fit
+      const G = window.RLGutter ? window.RLGutter(w) : 0, room = G >= 150 ? G - lx - 12 : w - 2 * lx;
+      const wrap = (s) => {
+        if (G < 150) return [s];
+        const out = []; let cur = "";
+        for (const wd of s.split(" ")) { const t = cur ? cur + " " + wd : wd; if (cur && x.measureText(t).width > room) { out.push(cur); cur = wd; } else cur = t; }
+        return cur ? out.concat(cur) : out;
+      };
+      const lines = wrap(this.C.rule).concat(wrap(facts));
+      const wide = Math.max(...lines.map((l) => x.measureText(l).width)) || 1;   // shrink to fit a phone
+      if (wide > room) x.font = `${Math.max(8, fs * room / wide).toFixed(1)}px ${MONO}`;
+      const gap = fs * 1.4;
+      lines.forEach((l, i) => x.fillText(l, lx, h - fs - (lines.length - 1 - i) * gap));
+      x.font = `italic ${Math.round(fs * 1.6)}px ${SERIF}`; x.fillStyle = "rgba(236,240,240,0.85)";
+      const head = x.measureText(label).width > room ? label.split(" · ") : [label];   // name over generation, if need be
+      head.forEach((l, i) => x.fillText(l, lx, h - fs - (lines.length - 1) * gap - fs * 1.5 - (head.length - 1 - i) * fs * 1.8));
     },
     frame(t) {
       if (this.t0 === null) this.t0 = t;

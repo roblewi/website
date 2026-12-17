@@ -102,7 +102,7 @@
       x.font = `italic ${Math.round(fs * 1.5)}px ${SERIF}`; x.fillStyle = "rgba(240,244,250,0.9)";
       x.fillText(this.heat === 2 ? "heat wins" : "the heavy sink", lx, ly);
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(230,236,244,0.5)";
-      x.fillText(`heat ${HEAT[this.heat][0]} · mass in g/mol · a toy model, after oxygen not included`, lx, ly + fs * 1.5);
+      x.fillText(`heat ${HEAT[this.heat][0]} · mass in g/mol · after oxygen not included`, lx, ly + fs * 1.5);
       x.fillStyle = "rgba(5,7,10,0.86)"; x.fillRect(w - 190, h - 56, 190, 56);   // a quiet patch under the corner button
     },
     frame(t) {

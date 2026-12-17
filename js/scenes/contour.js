@@ -1,8 +1,8 @@
 /*
  * contour: a slowly shifting landscape drawn only by its level sets, like a survey map.
  * the height field is a few drifting hills and hollows over long, slow waves; marching
- * squares traces each level, every fifth one heavier and labeled. each visit picks one of five map styles, each running through several hues from valleys to summits. every minute
- * or so the map moves on: the old hills sink while new ones rise and the colors slide to a new style,
+ * squares traces each level, every fifth one heavier and labeled. each visit picks one of five map styles, each running through several hues from valleys to summits. every twenty
+ * seconds or so the map moves on: the old hills sink while new ones rise and the colors slide to a new style,
  * so the lines flow into the next landscape rather than cutting to it. move the pointer (or tap) to
  * raise a hill that settles back down.
  */
@@ -22,7 +22,7 @@
   ];
   let RAMP = RAMPS[0].c, FROM = null, MIX = 1;   // while a new map rises, colors blend from FROM to RAMP
   const LEVELS = 22;
-  const NEXT_MIN = 45, NEXT_SPAN = 45, MORPH = 12;   // a new map every 45-90 s, rising over 12 s
+  const NEXT_MIN = 6, NEXT_SPAN = 8, MORPH = 10;   // a new map rises over 10 s, then holds 6-14 s: one every 16-24 s
   function ramp(R, u) {
     const p = Math.max(0, Math.min(1, u)) * (R.length - 1), i = Math.min(R.length - 2, p | 0), f = p - i;
     return R[i].map((v, k) => v + (R[i + 1][k] - v) * f);
@@ -154,7 +154,7 @@
       if (t - (this.lastMove || 0) > 1.5) P.ta = 0;
       this.pokes = this.pokes.filter((P) => t - P.t < 25);
       if (this.nextAt !== null && this.nextAt - t > NEXT_MIN + NEXT_SPAN + MORPH) this.nextAt = null;   // the clock went back
-      if (this.nextAt === null) this.nextAt = t + NEXT_MIN + Math.random() * NEXT_SPAN;
+      if (this.nextAt === null) this.nextAt = t + MORPH + NEXT_MIN + Math.random() * NEXT_SPAN;
       if (t >= this.nextAt) { this.nextMap(t); this.nextAt = t + MORPH + NEXT_MIN + Math.random() * NEXT_SPAN; }
       if (this.old) { MIX = Math.min(1, (t - this.morphAt) / MORPH); if (MIX >= 1) { this.old = null; FROM = null; } }
       this.field(t); this.draw();

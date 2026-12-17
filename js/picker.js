@@ -4,7 +4,7 @@
  * only when picked) and one line on what you can do in it (both from js/scenes/registry.js). a star keeps favorites at the top (localStorage "rl-fav").
  *
  * it also holds "explore": the page panels fade away so the background has the whole screen,
- * with a pill at the top that says what to try and leads back. esc, the pill, or the picker
+ * with a pill at the top that gives one cue and leads back. esc, the pill, or the picker
  * button end it. ?bg=name in a link opens on that scene (glitch.js reads it); the picker's
  * "copy link" makes one.
  */
@@ -114,9 +114,41 @@
   const nav = document.querySelector("header.bar nav");
   if (nav) nav.after(pill); else document.body.appendChild(pill);   // in the header, in the nav's place: nothing sits on the scene
   const root = document.documentElement;
+  // The picker already shows the name. Keep one cue beside the back button.
+  const cues = {
+    "1-0": "click for next game",
+    squares: "tap to start a tour",
+    flap: "type a word",
+    crossword: "click an empty entry",
+    verse: "click to finish the line",
+    anagram: "click to flip",
+    numerals: "ten number systems",
+    eigen: "click for a new matrix",
+    fourier: "adjust the circle count",
+    zeta: "the critical line",
+    penrose: "nonrepeating tiles",
+    tonnetz: "click a triangle",
+    pendulums: "click to restart",
+    foucault: "drag the globe",
+    dragon: "click for next curve",
+    ulam: "click to switch spirals",
+    pi: "five ways to find pi",
+    galton: "hold the corner button",
+    shuffle: "click to speed up",
+    ruin: "tap a line",
+    contour: "move to raise a hill",
+    perlin: "click to inspect a point",
+    flow: "one point in 3D",
+    attractor: "click for another",
+    strata: "click to release gas",
+    life: "drag to add cells",
+    thermal: "click to change colors",
+    earth: "drag to spin",
+    palimpsest: "drag to reveal drafts"
+  };
   function syncPill() {
     const n = current();
-    pill.querySelector(".pk-what").textContent = n + (HINT[n] ? ": " + HINT[n] : "");
+    pill.querySelector(".pk-what").textContent = cues[n] || "";
   }
   let keptY = 0, cameFrom = null;
   function explore(on) {

@@ -262,7 +262,6 @@
         x.textAlign = right ? "left" : "right"; x.fillText("Ω sin φ", ex + (right ? 6 : -6), ey + (s > 0 ? -4 : 14)); x.textAlign = "left";
       }
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(200,210,235,0.35)"; x.textAlign = "center";
-      if (!F.small) x.fillText("drag your latitude", F.x, F.y + r * 1.15 + fs * 1.6);
     },
     figHit(X, Y) { const F = this.fig; return F && Math.hypot(X - F.x, Y - F.y) < F.r * 1.35; },
     drawText() {

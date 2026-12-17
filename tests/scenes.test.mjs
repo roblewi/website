@@ -26,7 +26,7 @@ test("a page fetches only the scene it shows; the picker fetches thumbnails, not
 });
 
 test("a deep link loads its scene straight away, previews included", async () => {
-  for (const n of ["squares", "palimpsest", "palimpsest-b", "home"]) {
+  for (const n of ["squares", "palimpsest", "palimpsest-b", "earth"]) {
     const t = await open(env, "/projects?bg=" + n);
     await t.page.waitForFunction((x) => document.documentElement.dataset.bg === x, n, { timeout: 5000 });
     await settle(t.page, 500);

@@ -59,7 +59,7 @@ test("typing stays local, tab title stays put, and the map discloses public subm
   await page.click("a[href='/privacy']");
   await page.click("#notrack");
   await page.waitForSelector("#notrack[href='?track']");
-  await page.goto(env.base + "/?bg=home");
+  await page.goto(env.base + "/?bg=earth");
   await page.click(".home-open", {timeout:6000});
   assert.ok(await page.isVisible("#map-note"));
   assert.match(await page.innerText("#map-note"), /public/);

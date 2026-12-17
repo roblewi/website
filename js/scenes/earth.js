@@ -1,8 +1,8 @@
 /*
- * home: the earth right now. the day/night terminator and the twilight bands are worked out
+ * earth: the earth right now. the day/night terminator and the twilight bands are worked out
  * from the current time (solar declination and the equation of time), so the dark side is where
  * it is night at this moment; city lights come on there. the side panel lists where the sun is
- * rising and setting now. drag or flick to turn the globe (it keeps spinning and slows down); hover or tap a city for its name; it sits still otherwise and repaints every 20 s. coastlines: natural earth 1:110m land,
+ * rising and setting now. drag or flick to turn the globe (it keeps spinning and slows down), wheel or pinch to zoom with the page put away (or the +/− bottom right); hover or tap a city for its name; it sits still otherwise and repaints every 20 s. coastlines: natural earth 1:110m land,
  * simplified (public domain).
  *
  * visitors can add their own city ("add your city", bottom right). the box only accepts a place
@@ -13,7 +13,7 @@
 (function () {
   "use strict";
   if (!window.RLScenes) return;
-  const NAME = "home", BG = "#04070d";
+  const NAME = "earth", BG = "#04070d", ZMAX = 3.5, GCMAX = 2400;
   // the worker (see /worker): set once it's deployed. empty means no city box and no visitors' cities
   const API = window.RL_HOME_API || "https://home-cities.robertlewison.workers.dev";
   const GUEST = [150, 225, 255];                       // visitors' cities: a cool blue against the warm lights
@@ -122,15 +122,25 @@ const CITIES = [
     accent: "#ffcf6e", bg: BG,
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h; this.wide = w / h > 1.1;
-      this.r = Math.round(this.wide ? Math.min(h * 0.44, w * 0.3) : Math.min(w * 0.46, h * 0.3));
+      this.r0 = this.wide ? Math.min(h * 0.44, w * 0.3) : Math.min(w * 0.46, h * 0.3);
+      if (this.zoom === undefined) this.zoom = this.zoomTo = 1;
+      this.r = Math.round(this.r0 * this.zoom);
       this.cx = Math.round(w / 2); this.cy = Math.round(this.wide ? h * 0.52 : h * 0.6);
       if (this.lam === undefined) { this.lam = sun(new Date()).lon - 50; this.phi = 20; }   // the sunlit side, turned a little towards the dusk
       this.drag = null; this.paintedAt = -1e9; this.dirty = true; this.job = null; this.geo = null; this.blit = null;
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.gc = document.createElement("canvas"); this.gc.width = this.gc.height = Math.ceil(2 * this.r * this.dpr);
-      this.gx = this.gc.getContext("2d");
+      this.sharpen();
       this.stars = []; for (let i = 0; i < 260; i++) { const b = Math.random(); this.stars.push([Math.random() * w, Math.random() * h, b, `rgba(220,230,255,${(0.15 + 0.35 * b).toFixed(2)})`]); }
     },
+    // the sharp image: up to two pixels per css pixel, but no wider than GCMAX, so a close zoom costs
+    // what a large screen does (and is a little soft until the coastlines, which are vectors, are drawn)
+    sharpen() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2, GCMAX / (2 * this.r));
+      this.gc = document.createElement("canvas"); this.gc.width = this.gc.height = Math.ceil(2 * this.r * this.dpr);
+      this.gx = this.gc.getContext("2d"); this.job = null; this.dirty = true;
+    },
+    // zoom: 1 to ZMAX, eased; while it moves the last image is stretched, then shaded again at the new size
+    zoomBy(f) { this.zoomTo = Math.max(1, Math.min(ZMAX, this.zoomTo * f)); if (document.documentElement.classList.contains("still")) { this.zoom = this.zoomTo; this.rezoom(); this.still(); } },
+    rezoom() { this.r = Math.round(this.r0 * this.zoom); this.sharpen(); },
     proj(lat, lon) {
       const p = lat * D2R, l = (lon - this.lam) * D2R, p0 = this.phi * D2R;
       const X = Math.cos(p) * Math.sin(l), Y = Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l);
@@ -163,7 +173,7 @@ const CITIES = [
     sunT(S) { return { sd: Math.sin(S.lat * D2R), cd: Math.cos(S.lat * D2R), SL: S.lon * D2R }; },
     paintMoving(S) {
       mask();
-      const n = Math.max(64, Math.min(Math.ceil(this.gc.width / 2), Math.round(this.r * 1.1))), N = n * n;
+      const n = Math.max(64, Math.min(Math.ceil(this.gc.width / 2), Math.round(this.r * 1.1), 560)), N = n * n;
       let G = this.geo;
       if (!G || G.n !== n) {                             // each pixel's point on the sphere, as seen; fixed for a size
         const R = n / 2; G = this.geo = { n, X: new Float32Array(N), Y: new Float32Array(N), Z: new Float32Array(N) };
@@ -207,6 +217,12 @@ const CITIES = [
       return true;
     },
     draw(t, now) {
+      if (this.zoom !== this.zoomTo) {
+        const k = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - (this.lastT === undefined ? t : this.lastT))) * 9);
+        this.zoom += (this.zoomTo - this.zoom) * k;
+        if (Math.abs(this.zoom - this.zoomTo) < 0.004) { this.zoom = this.zoomTo; this.rezoom(); }
+        else { this.r = Math.round(this.r0 * this.zoom); this.zooming = true; }
+      } else this.zooming = false;
       const { x, w, h, r, cx, cy } = this, S = sun(now);
       // momentum: after a flick the globe keeps turning, slowing like a real one on its stand
       const dt = this.lastT === undefined ? 0 : Math.min(0.1, Math.max(0, t - this.lastT)); this.lastT = t;
@@ -223,7 +239,7 @@ const CITIES = [
       }
       if (API && !this.loading && (this.loadedAt === undefined || t - this.loadedAt > 300)) this.load(t);
       if (this.drag || this.spin || this.aim) { this.paintMoving(S); this.dirty = true; }
-      else if (this.dirty || this.job || t - this.paintedAt > 20) {
+      else if (!this.zooming && (this.dirty || this.job || t - this.paintedAt > 20)) {
         if (this.dirty) { this.job = null; this.dirty = false; }
         if (!this.blit && !this.stillNow) this.paintMoving(S);   // something to show while the sharp one is shaded
         if (this.paintFull(S, this.stillNow ? 0 : 6)) this.paintedAt = t;
@@ -251,7 +267,7 @@ const CITIES = [
           x.fillStyle = g; x.fillRect(a - 7, b - 7, 14, 14);
         } else this.dot(a, b, "255,230,170");          // daylight: a bright dot on a dark halo, so it reads on land and sea
       }
-      // visitors' cities, in blue; the newest one (or yours) gets its name
+      // visitors' cities, in blue; one just added says its name for a few seconds, then only on hover
       const seen = new Set(CITIES.map((c) => c[0]));
       x.font = `${Math.max(11, Math.min(13, h * 0.015))}px ${MONO}`; x.textAlign = "left";
       for (const g of this.guests || []) {
@@ -265,13 +281,13 @@ const CITIES = [
           x.fillStyle = gr; x.fillRect(a - 8, b - 8, 16, 16);
         } else this.dot(a, b, GUEST.join(","));
         x.strokeStyle = `rgba(${GUEST},0.55)`; x.lineWidth = 1; x.beginPath(); x.arc(a, b, 4.5, 0, 7); x.stroke();
-        if (g.id === this.fresh || g.id === this.mine) {
-          if (g.id === this.fresh && this.freshAt !== undefined) {
-            const q = ((t - this.freshAt) % 2) / 2;
-            x.strokeStyle = `rgba(${GUEST},${(0.8 * (1 - q)).toFixed(2)})`; x.beginPath(); x.arc(a, b, 5 + 22 * q, 0, 7); x.stroke();
-          }
+        if (g.id === this.fresh && this.freshAt !== undefined && t - this.freshAt < 6) {
+          const q = ((t - this.freshAt) % 2) / 2, al = Math.min(1, (6 - (t - this.freshAt)) / 1.5);
+          x.strokeStyle = `rgba(${GUEST},${(0.8 * (1 - q) * al).toFixed(2)})`; x.beginPath(); x.arc(a, b, 5 + 22 * q, 0, 7); x.stroke();
+          x.globalAlpha = al;
           x.fillStyle = "rgba(4,7,13,0.6)"; const tw = x.measureText(nm).width; x.fillRect(a + 8, b - 9, tw + 8, 16);
           x.fillStyle = `rgb(${GUEST})`; x.fillText(nm, a + 12, b + 3);
+          x.globalAlpha = 1;
         }
       }
       // the city under the pointer (or a tap) gets its name; visitors' cities win ties
@@ -294,7 +310,6 @@ const CITIES = [
       x.fillText(now.toISOString().slice(11, 16) + " utc", lx, top);
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(200,215,235,0.55)";
       x.fillText(`sun overhead at ${fmtDeg(S.lat, "n", "s")}, ${fmtDeg(S.lon, "e", "w")}`, lx, top + fs * 1.8);
-      if (this.wide) x.fillText("drag to turn the earth, or give it a spin", lx, h - 14);
       const list = (L, title, y) => {
         x.fillStyle = "#ffcf6e"; x.fillText(title, lx, y);
         x.fillStyle = "rgba(220,228,240,0.7)";
@@ -381,6 +396,21 @@ const CITIES = [
     scene.spin = null;
     scene.drag = { x: RLX(e), y: RLY(e), lam: scene.lam, phi: scene.phi, hist: [[performance.now(), RLX(e), RLY(e)]], t0: performance.now(), far: 0, touch: e.pointerType === "touch" };
   });
+  // zoom with the wheel or a pinch, only with the page put away (otherwise they scroll and zoom the page)
+  const mine = (e) => { const r = document.documentElement; return r.dataset.bg === NAME && r.classList.contains("exploring") && !(e.target.closest && e.target.closest(SKIP)); };
+  window.addEventListener("wheel", (e) => { if (!mine(e)) return; e.preventDefault(); scene.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); }, { passive: false });
+  const pts = new Map(); let pinch = 0;
+  window.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && mine(e)) pts.set(e.pointerId, [e.clientX, e.clientY]); });
+  window.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size !== 2) { pinch = 0; return; }
+    const [A, B] = [...pts.values()], d = Math.hypot(A[0] - B[0], A[1] - B[1]);
+    if (pinch) scene.zoomBy(d / pinch);
+    pinch = d; scene.drag = null; scene.spin = null;   // two fingers zoom; they don't turn the globe
+  }, { passive: true });
+  ["pointerup", "pointercancel"].forEach((k) => window.addEventListener(k, (e) => { pts.delete(e.pointerId); pinch = 0; }));
+
   // hovering a city names it; on a touch screen a tap does
   const SKIP = "a,button,input,textarea,select,label,.scene-ctl,.panel,header";
   function hoverAt(e) {
@@ -437,7 +467,8 @@ const CITIES = [
 
   const ctl = document.createElement("div");
   ctl.id = "home-ctl"; ctl.className = "scene-ctl"; ctl.hidden = true;
-  ctl.innerHTML = '<button type="button" class="home-open">add your city</button>' +
+  ctl.innerHTML = '<div class="home-zoom"><button type="button" data-z="0.8" aria-label="zoom out">−</button><button type="button" data-z="1.25" aria-label="zoom in">+</button></div>' +
+    '<button type="button" class="home-open" hidden>add your city</button>' +
     '<form hidden><div class="home-row"><label class="vh" for="home-q">your city</label><input id="home-q" type="text" autocomplete="off" spellcheck="false" placeholder="your city" ' +
     'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-opts"><button type="button" class="home-x" aria-label="close">×</button></div>' +
     '<div class="home-row"><label class="vh" for="home-by">display name (optional)</label><input id="home-by" aria-describedby="map-note" type="text" maxlength="24" autocomplete="nickname" placeholder="display name (optional)">' +
@@ -445,7 +476,8 @@ const CITIES = [
   const openB = ctl.querySelector(".home-open"), form = ctl.querySelector("form"), inp = ctl.querySelector("#home-q"), byIn = ctl.querySelector("#home-by"),
     ul = ctl.querySelector("ul"), msg = ctl.querySelector(".home-msg");
   let opts = [], hi = 0, busy = false, live = false, chosen = null;
-  ctl.ready = () => { live = true; show(); };
+  ctl.ready = () => { if (!live && form.hidden) openB.hidden = false; live = true; show(); };
+  ctl.querySelector(".home-zoom").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (b) scene.zoomBy(+b.dataset.z); });
   const say = (s) => { msg.textContent = s; };
   function render() {
     ul.innerHTML = opts.map((g, i) => `<li role="option" id="home-o${i}" aria-selected="${i === hi}" data-i="${i}">${esc(place(g))}</li>`).join("");
@@ -489,9 +521,9 @@ const CITIES = [
     else say(inp.value.trim() ? "pick a city from the list." : "type your city first.");
   });
   ul.addEventListener("pointerdown", (e) => { const li = e.target.closest("li"); if (li) { e.preventDefault(); choose(opts[+li.dataset.i]); } });
-  function show() { ctl.hidden = !(live && document.documentElement.dataset.bg === NAME); }
+  function show() { ctl.hidden = document.documentElement.dataset.bg !== NAME; }
   try { scene.mine = +localStorage.getItem("rl-home-mine") || undefined; } catch (e) {}
   const mount = () => { document.body.appendChild(ctl); show(); new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bg"] }); };
-  if (API) { if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount); }
+  if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
   window.RLScenes[NAME] = scene;
 })();

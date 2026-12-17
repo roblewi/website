@@ -30,6 +30,7 @@
     ["sound", "tonnetz, aloud", "on tonnetz, with the sound on.", "heard the chords."],
     ["presto", "presto", "on tonnetz, change the tempo.", "sped up (or slowed down) the chords."],
     ["thermal", "false color", "on thermal, click.", "changed the thermal palette."],
+    ["palette", "colorist", "on thermal, a palette of your own.", "published a thermal palette."],
     ["fourier", "convergence", "on fourier, take the circles away.", "drew a shape with one circle."],
     ["ghosts", "sixth sense", "on fourier, there's more than one shape if you ask.", "turned the ghosts on."],
     ["broke", "first one out", "on ruin, keep an eye on the gold line.", "watched the martingale player go broke before anyone else."],
@@ -42,15 +43,16 @@
     ["instep", "in step", "on pendulums, wait for the whole minute.", "watched the pendulums fall back into step."],
     ["pegs", "eppur si muove", "on foucault, let the pendulum knock down every peg.", "watched the floor turn under a pendulum until every peg fell."],
     ["chime", "carillon", "on pendulums, turn the sound on.", "heard the pendulums play."],
-    ["home", "you are here", "on home, put your city on the map.", "added a city to the map for everyone."],
-    ["nemo", "nobody", "on home, the loneliest water on earth.", "found point nemo, the ocean's farthest point from land."],
-    ["deep", "full fathom", "on home, the deepest water there is.", "dropped something into challenger deep."],
-    ["summit", "thin air", "on home, the top of the world. not a pole.", "clicked the summit of everest."],
-    ["salt", "buoyant", "on home, the lowest shore on earth.", "found the dead sea."],
-    ["null", "null island", "on home, where bad data ends up.", "found 0°, 0°."],
+    ["home", "you are here", "on earth, put your city on the map.", "added a city to the map for everyone."],
+    ["nemo", "nobody", "on earth, the loneliest water on earth.", "found point nemo, the ocean's farthest point from land."],
+    ["deep", "full fathom", "on earth, the deepest water there is.", "dropped something into challenger deep."],
+    ["summit", "thin air", "on earth, the top of the world. not a pole.", "clicked the summit of everest."],
+    ["salt", "buoyant", "on earth, the lowest shore on earth.", "found the dead sea."],
+    ["null", "null island", "on earth, where bad data ends up.", "found 0°, 0°."],
     ["dead", "what have you done?", "on life, the corner button. then wait.", "let every cell on life die."],
     ["fbm", "octaves", "on perlin, the corner button.", "stacked octaves of perlin noise into fractal noise."],
-    ["fiveways", "five ways round", "on pi, see every way of finding π.", "watched all five ways to π."],
+    ["fiveways", "seven ways round", "on pi, see every way of finding π.", "watched all seven ways to π."],
+    ["noodles", "al dente", "on pi, bend the needles.", "threw buffon's noodles."],
     ["queens", "ninety-two", "on squares, let the queens finish their search.", "watched every solution to eight queens turn up."],
     ["paper", "homework", "one of the links on the home page is a problem set.", "opened problems and explorations."],
     ["pages", "cartographer", "every page in the nav.", "visited home, about, projects, and contact."],
@@ -83,7 +85,8 @@
   const got = {};
   if (S.got && typeof S.got === "object" && !Array.isArray(S.got)) for (const k in S.got) if (typeof S.got[k] === "string") got[k] = S.got[k];
   S.got = got; S.bgs = strings(S.bgs); S.pokes = strings(S.pokes); S.words = strings(S.words); S.pages = strings(S.pages); S.days = strings(S.days);
-  S.bgs = S.bgs.map((b) => b === "globe" ? "home" : b); S.pokes = S.pokes.map((b) => b === "globe" ? "home" : b);   // globe was renamed home
+  const was = (b) => (b === "globe" || b === "home" ? "earth" : b);   // globe was renamed home, then earth
+  S.bgs = [...new Set(S.bgs.map(was))]; S.pokes = [...new Set(S.pokes.map(was))];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const byId = Object.fromEntries(LIST.map((a) => [a[0], a]));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };

@@ -12,6 +12,11 @@
  *   DELETE /adds/<n>        remove one submission                                } Bearer <ADMIN_KEY>
  *   DELETE /cities/<id>     remove a city and everything added with it           }
  *   POST /counts, GET /stats, GET /admin/stats   cookieless visit counts for the site: see stats.js
+ *   GET  /palettes          thermal palettes visitors have published, newest first (60):
+ *                           [{ n, name, by, c: [5 hex], at }]
+ *   POST /palettes {name, by, c}   publish one. name (required) and by go through the same filter
+ *                           as city names; c is five 6-digit hex colors, cold to hot
+ *   DELETE /palettes/<n>    remove one (Authorization: Bearer <ADMIN_KEY>)
  *
  * limits: 3 adds an hour and 6 a day from one address (kept only as a salted daily hash), and 150
  * new cities a day overall. everything lives in one durable object with sqlite storage.
@@ -24,7 +29,8 @@ import { Stats, isBot } from "./stats.js";
 export { Stats };
 
 const ORIGINS = [/^https:\/\/(www\.)?roblewi\.com$/, /^https:\/\/roblewi\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-const PER_HOUR = 3, PER_DAY = 6, NEW_PER_DAY = 150, SHOW_NAMES = 6;
+const PER_HOUR = 3, PER_DAY = 6, NEW_PER_DAY = 150, SHOW_NAMES = 6, PAL_PER_DAY = 40, PAL_SHOW = 60;
+const HEX5 = /^[0-9a-f]{6}$/;
 
 function lookup(id) {
   const i = GAZ.indexOf("\n" + id + "\t");
@@ -58,6 +64,26 @@ export class Book extends DurableObject {
     this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_who ON hits (who, at)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS adds (n INTEGER PRIMARY KEY AUTOINCREMENT, city INTEGER, by TEXT, country TEXT, at INTEGER)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS adds_city ON adds (city, at)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS palettes (n INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, by TEXT, c TEXT, country TEXT, at INTEGER)`);
+  }
+  palettes() {
+    return this.sql.exec(`SELECT n, name, by, c, at FROM palettes ORDER BY at DESC LIMIT ?`, PAL_SHOW).toArray().map((p) => ({ ...p, c: p.c.split("-") }));
+  }
+  addPalette(who, name, by, c, country) {
+    const now = Date.now(), H = 36e5;
+    this.sql.exec(`DELETE FROM hits WHERE at < ?`, now - 24 * H);
+    const count = (since) => this.sql.exec(`SELECT COUNT(*) AS c FROM hits WHERE who = ? AND at > ?`, who, since).one().c;
+    if (count(now - H) >= PER_HOUR || count(now - 24 * H) >= PER_DAY) return { status: 429, body: { error: "that's plenty for now. try again later." } };
+    if (this.sql.exec(`SELECT COUNT(*) AS c FROM palettes WHERE at > ?`, now - 24 * H).one().c >= PAL_PER_DAY) return { status: 429, body: { error: "enough palettes for today. try tomorrow." } };
+    const same = this.sql.exec(`SELECT n FROM palettes WHERE c = ?`, c).toArray()[0];
+    if (same) return { status: 409, body: { error: "that one's already up." } };
+    this.sql.exec(`INSERT INTO hits VALUES (?, ?)`, who, now);
+    this.sql.exec(`INSERT INTO palettes (name, by, c, country, at) VALUES (?, ?, ?, ?, ?)`, name, by, c, country, now);
+    return { status: 200, body: { name, by, c: c.split("-"), at: now } };
+  }
+  removePalette(n) {
+    this.sql.exec(`DELETE FROM palettes WHERE n = ?`, n);
+    return { status: 200, body: { ok: true } };
   }
   list() {
     const C = this.sql.exec(`SELECT id, name, cc, admin, lat, lon, n, last AS at FROM cities ORDER BY last DESC`).toArray();
@@ -159,7 +185,22 @@ export default {
       const r = await book.add(id, who, name, (req.cf && req.cf.country) || "");
       return json(r.status, r.body);
     }
+    if (p === "/palettes" && req.method === "GET") return json(200, await book.palettes(), { "Cache-Control": "public, max-age=60" });
+    if (p === "/palettes" && req.method === "POST") {
+      if (!cors["Access-Control-Allow-Origin"]) return json(403, { error: "publish a palette from roblewi.com." });
+      let body;
+      try { body = JSON.parse((await req.text()).slice(0, 400)); } catch (e) { return json(400, { error: "bad request." }); }
+      const c = body && Array.isArray(body.c) && body.c.length === 5 && body.c.every((h) => typeof h === "string" && HEX5.test(h.toLowerCase())) ? body.c.map((h) => h.toLowerCase()).join("-") : null;
+      if (!c) return json(400, { error: "five colors, please." });
+      const name = cleanName(body.name), by = cleanName(body.by);
+      if (!name || by === null) return json(400, { error: "that name won't fit. letters and spaces, up to 24." });
+      const ip = req.headers.get("CF-Connecting-IP") || "?";
+      const who = "p:" + await hash(ip + "|" + new Date().toISOString().slice(0, 10) + "|palettes");
+      const r = await book.addPalette(who, name.toLowerCase(), by.toLowerCase(), c, (req.cf && req.cf.country) || "");
+      return json(r.status, r.body);
+    }
     let m;
+    if (req.method === "DELETE" && (m = p.match(/^\/palettes\/(\d+)$/))) return admin() ? json(...Object.values(await book.removePalette(+m[1]))) : json(403, { error: "no." });
     if (req.method === "DELETE" && (m = p.match(/^\/adds\/(\d+)$/))) return admin() ? json(...Object.values(await book.removeAdd(+m[1]))) : json(403, { error: "no." });
     if (req.method === "DELETE" && (m = p.match(/^\/cities\/(\d+)$/))) return admin() ? json(...Object.values(await book.removeCity(+m[1]))) : json(403, { error: "no." });
     return json(404, { error: "nothing here." });

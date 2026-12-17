@@ -69,7 +69,7 @@ test("rapid switching ends on the scene the button names", async () => {
   const now = await bg(t.page);
   assert.equal(await t.page.textContent("#bg-toggle"), "bg: " + now);
   assert.equal(await t.page.evaluate(() => localStorage.getItem("glitch-bg")), now);
-  for (const n of ["fourier", "home", "squares", "zeta", "flap"]) await t.page.evaluate((x) => window.RLSetBg(x), n);
+  for (const n of ["fourier", "earth", "squares", "zeta", "flap"]) await t.page.evaluate((x) => window.RLSetBg(x), n);
   await settle(t.page, 1500);
   assert.equal(await bg(t.page), "flap");
   if (await t.page.evaluate(() => !document.documentElement.classList.contains("still"))) assert.ok(await sceneDrawn(t.page));
@@ -78,7 +78,7 @@ test("rapid switching ends on the scene the button names", async () => {
 });
 
 test("deep links pick the scene, follow renames, and open previews", async () => {
-  const cases = [["?bg=fourier", "fourier"], ["?bg=globe", "home"], ["?bg=queens", "squares"], ["?bg=palimpsest", "palimpsest"], ["?bg=nonsense", null]];
+  const cases = [["?bg=fourier", "fourier"], ["?bg=globe", "earth"], ["?bg=home", "earth"], ["?bg=queens", "squares"], ["?bg=palimpsest", "palimpsest"], ["?bg=nonsense", null]];
   for (const [q, want] of cases) {
     const t = await open(env, "/about" + q);
     await settle(t.page, 800);

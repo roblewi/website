@@ -420,7 +420,7 @@
         t0 = sc.t0;
       } };
     },
-    // pi: five ways to π, each with its own sound. needles tick, and a crossing pings, tuned by the
+    // pi: seven ways to π, each with its own sound. needles tick, and a crossing pings, tuned by the
     // running estimate so it drifts into tune; polygons climb a step as the sides double; the blocks
     // click at each collision; coprime pairs ping softly; the wheel's ruler ticks as it zooms in.
     // a chord whenever a method finishes
@@ -465,6 +465,12 @@
           n = M.n; hits = M.hits;
         } else if (sc.m === 4) {
           if (Math.ceil(M.z) > z) { z = Math.ceil(M.z); S.tone(hz(deg(z + 4, 64)), { v: 0.022, d: 0.9, send: 0.4 }); }
+        } else if (sc.m === 5) {
+          // the agm: a bell for each step, a fifth higher each time, as the digits double
+          if (M.k > k) { k = M.k; S.bell(hz(57 + 7 * Math.min(4, k - 1)), { v: 0.02, d: 2.2, send: 0.5 }); }
+        } else if (sc.m === 6) {
+          // lattice points: a soft tick for each new radius, while they can still be counted by ear
+          if (M.r !== z && S.gate("tick", 60)) { z = M.r; S.noise({ f: rnd(2200, 2800), q: 5, d: 0.012, v: 0.012, pan: rnd(-0.5, 0.5), send: 0.1 }); }
         }
         if (sc.rest != null && rest == null) chord(S, [57, 64, 69, 73, 76], { v: 0.022, d: 3 });
         rest = sc.rest;
@@ -551,9 +557,9 @@
       });
       return {};
     },
-    // home: the sea, very low, and the air rushing past when the globe is spun; a bell for a new city;
+    // earth: the sea, very low, and the air rushing past when the globe is spun; a bell for a new city;
     // a click is a drop in the sea, a thud on land, a crunch on snow, and five places answer in their own way
-    home(S, sc) {
+    earth(S, sc) {
       const sea = S.hiss({ type: "lowpass", f: 450, q: 0.3, v: 0.02, send: 0.35 }), air = S.hiss({ type: "bandpass", f: 700, q: 0.7, send: 0.2 }); let guests, taps = sc.tapped ? sc.tapped.n : 0;
       return { frame(sc, t) {
         const sp = sc.spin ? Math.hypot(sc.spin.l, sc.spin.p) : 0;

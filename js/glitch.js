@@ -27,9 +27,9 @@
   const storedPref = RLStore.get("glitch");
   let motionOn = storedPref ? storedPref === "on" : !reduceMotionQuery.matches;
   // WebGL looks map to a shader branch; the rest are 2D scenes from scenes.js
-  // renamed scenes: carry old links, choices, and favorites over. globe became home; buffon became pi
+  // renamed scenes: carry old links, choices, and favorites over. globe became home, then earth; buffon became pi
   // (no b in a name, since typing b changes the background); queens and tour merged into squares
-  const RENAMED = { globe: "home", buffon: "pi", queens: "squares", tour: "squares" };
+  const RENAMED = { globe: "earth", home: "earth", buffon: "pi", queens: "squares", tour: "squares" };
   // parked scenes: out of rotation and the picker (marked preview), still reachable by ?bg= link
   const PARKED = { anagram: "flap" };
   let askedBg = new URLSearchParams(location.search).get("bg");
@@ -420,24 +420,65 @@ SOFTWARE.
     palette("phase","#e798ff",imported("phase")),
   ];
 
+  // palettes people make (js/palette.js): five stops, cold to hot, mixed in oklab so equal steps of t
+  // look like equal steps of color. kept in localStorage ("thermal-mine"), or arriving in a link:
+  // ?bg=thermal&palette=hex-hex-hex-hex-hex&pn=name&pby=who
+  const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const unlin = v => v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+  function oklab(c) {
+    const [r, g, b] = c.map(lin);
+    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b), m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b), q = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+    return [0.2104542553*l + 0.7936177850*m - 0.0040720468*q, 1.9779984951*l - 2.4285922050*m + 0.4505937099*q, 0.0259040371*l + 0.7827717662*m - 0.8086757660*q];
+  }
+  function unlab([L, A, B]) {
+    const l = (L + 0.3963377774*A + 0.2158037573*B) ** 3, m = (L - 0.1055613458*A - 0.0638541728*B) ** 3, q = (L - 0.0894841775*A - 1.2914855480*B) ** 3;
+    return [4.0767416621*l - 3.3077115913*m + 0.2309699292*q, -1.2684380046*l + 2.6097574011*m - 0.3413193965*q, -0.0041960863*l - 0.7034186147*m + 1.7076147010*q].map(v => clamp(unlin(clamp(v))));
+  }
+  function labRamp(hexes) {
+    const L = hexes.map(h => oklab(rgb(h)));
+    return t => { const x = clamp(t)*(L.length-1), i = Math.min(L.length-2, Math.floor(x)); return unlab(mix(L[i], L[i+1], x-i)); };
+  }
+  const HEX5 = /^([0-9a-f]{6}-){4}[0-9a-f]{6}$/;
+  const tidy = (v, n) => String(v || "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N} '.-]+/gu, "").replace(/\s+/g, " ").trim().slice(0, n);
+  function made(m) {                                  // {name, by, c: [5 hex]} → a palette, or null
+    if (!m || !Array.isArray(m.c) || !HEX5.test(m.c.join("-"))) return null;
+    const name = tidy(m.name, 24) || "untitled", by = tidy(m.by, 24);
+    const p = palette(by ? `${name} · ${by}` : name, "#" + m.c[3], labRamp(m.c));
+    p.made = { name, by, c: m.c.slice() };
+    return p;
+  }
+  let mine = [];
+  try { mine = JSON.parse(RLStore.get("thermal-mine") || "[]").map(made).filter(Boolean).slice(0, 12); } catch (e) { mine = []; }
+  PALS.push(...mine);
+  const linked = (() => {
+    const q = new URLSearchParams(location.search), c = (q.get("palette") || "").toLowerCase();
+    return HEX5.test(c) ? made({ name: q.get("pn"), by: q.get("pby"), c: c.split("-") }) : null;
+  })();
+  if (linked && !PALS.some(p => p.name === linked.name && p.made && p.made.c.join() === linked.made.c.join())) PALS.push(linked);
+
   // Keep v44 preferences meaningful after deletions. New choices use stable names.
   const oldNames = ["ironbow","arctic","white hot","rainbow hc","lava","glowbow","black hot","sepia",
     "ironbow","carolina","aurora","rainbow hc","white hot","phosphor","cubehelix"];
-  const saved = RLStore.get("thermal-pal-name") || oldNames[Number(RLStore.get("thermal-pal"))];
-  const table = new Uint8Array(256*4*PALS.length);
-  PALS.forEach((p,row) => {
-    p.strip = document.createElement("canvas");
+  const saved = (linked && linked.name) || RLStore.get("thermal-pal-name") || oldNames[Number(RLStore.get("thermal-pal"))];
+  let table = new Uint8Array(0);
+  function stripOf(p) {
+    p.strip = p.strip || document.createElement("canvas");
     p.strip.width = 256; p.strip.height = 1;
     const ctx = p.strip.getContext("2d"), line = ctx.createImageData(256,1);
     for (let i=0;i<256;i++) {
       const color = p.sample(i/255).map(v => Math.round(255*clamp(v)));
       line.data.set([...color,255],4*i);
     }
-    table.set(line.data,row*1024);
     ctx.putImageData(line,0,0);
-  });
+    return line.data;
+  }
+  function upload() {                                 // every palette is one row of the lookup texture
+    table = new Uint8Array(256*4*PALS.length);
+    PALS.forEach((p,row) => table.set(stripOf(p),row*1024));
+    if (gl && paletteTex) { gl.bindTexture(gl.TEXTURE_2D,paletteTex.tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,PALS.length,0,gl.RGBA,gl.UNSIGNED_BYTE,table); }
+  }
   const paletteTex = gl ? { tex: makeTex(256,PALS.length) } : null;
-  if (gl) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,PALS.length,0,gl.RGBA,gl.UNSIGNED_BYTE,table);
+  upload();
 
   const hud = {
     pal: Math.max(0,PALS.findIndex(p => p.name === saved)), px: null, lo: null, hi: null, at: 0,
@@ -518,7 +559,7 @@ SOFTWARE.
       x.globalAlpha = 0.85; x.strokeRect(bx-0.5,by-0.5,9,bh+1);
       x.fillStyle = c; x.textAlign = "right";
       x.fillText(temp(this.range[1]), bx - 6, by + 4); x.fillText(temp(this.range[0]), bx - 6, by + bh + 4);
-      x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal].name + " · click to change", 0, 0); x.restore();
+      x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal].name, 0, 0); x.restore();
       // a timestamp, as on a camera
       x.textAlign = "left"; x.globalAlpha = 0.6;
       x.fillText(`ir · ${new Date().toTimeString().slice(0, 8)} · emissivity ε 0.95`, Math.max(14, w * 0.02), h - 14);
@@ -533,8 +574,8 @@ SOFTWARE.
   const menu = document.createElement("dialog");
   menu.id = "thermal-menu";
   menu.setAttribute("aria-label","Thermal palettes");
-  menu.innerHTML = '<div class="tm-head">thermal / palettes<button type="button" aria-label="Close palettes">close ×</button></div><div class="tm-grid"></div>';
-  const grid = menu.lastElementChild;
+  menu.innerHTML = '<div class="tm-head">thermal / palettes<button type="button" aria-label="Close palettes">close ×</button></div><div class="tm-grid"></div><div class="tm-make"><button type="button" class="tm-new">make your own</button></div>';
+  const grid = menu.querySelector(".tm-grid");
   const style = document.createElement("style");
   style.textContent = `
     #thermal-toggle,#thermal-menu,#thermal-menu button {font:13px var(--mono,monospace);color:#f2efe6;background:#0d0c11;border:1px solid #59555b;cursor:pointer}
@@ -549,6 +590,9 @@ SOFTWARE.
     #thermal-menu canvas {display:block;width:100%;height:9px;margin-top:6px;image-rendering:pixelated}
     #thermal-menu button[aria-pressed=true] {border-color:var(--hot);background:#242229}
     #thermal-menu button[aria-pressed=true]::before {content:"✓ ";color:var(--hot)}
+    #thermal-menu .tm-make {margin-top:10px}
+    #thermal-menu [hidden] {display:none}
+    #thermal-menu .tm-new {width:100%;text-align:center;border-style:dashed}
     #thermal-menu button:hover,#thermal-toggle:hover {border-color:#fff}
     #thermal-menu button:focus-visible,#thermal-toggle:focus-visible {outline:2px solid #fff;outline-offset:1px}
     @media print {#thermal-menu,#thermal-toggle {display:none!important}}
@@ -571,14 +615,72 @@ SOFTWARE.
     syncPalette(); syncBg();
     if (!raf) display(4.2);
   }
-  PALS.forEach((p,i) => {
+  function addButton(p,i) {
     const b = document.createElement("button");
     b.type = "button"; b.append(p.name,p.strip);
     b.onclick = () => { selectPalette(i); menu.close(); };
     grid.appendChild(b);
-  });
+  }
+  PALS.forEach(addButton);
   syncPalette();
+  // the palette maker lives in js/palette.js, fetched the first time it's opened
+  let maker = null;
+  menu.querySelector(".tm-new").onclick = () => {
+    if (window.RLPaletteMaker) return window.RLPaletteMaker.open(menu);
+    if (maker) return;
+    maker = document.createElement("script"); maker.src = "/js/palette.js?v=1";
+    maker.onload = () => window.RLPaletteMaker && window.RLPaletteMaker.open(menu);
+    maker.onerror = () => { maker.remove(); maker = null; };
+    document.head.appendChild(maker);
+  };
+  // palettes other visitors published (the home-cities worker's /palettes): fetched the first time the
+  // menu opens, listed after your own. publishing posts there too; if it can't be reached, a palette
+  // still works here and in its link
+  const PAL_API = window.RL_PAL_API || "https://home-cities.robertlewison.workers.dev";
+  let shared = null;
+  function fetchShared() {
+    if (shared || !PAL_API) return;
+    shared = fetch(PAL_API + "/palettes").then(r => r.ok ? r.json() : []).then(L => {
+      const have = new Set(PALS.filter(p => p.made).map(p => p.made.c.join()));
+      const add = (Array.isArray(L) ? L : []).map(made).filter(p => p && !have.has(p.made.c.join()));
+      if (!add.length) return;
+      if (trial >= 0) { PALS.splice(trial,1); trial = -1; }
+      add.forEach(p => { p.shared = true; PALS.push(p); });
+      upload(); grid.textContent = ""; PALS.forEach(addButton); syncPalette();
+    }).catch(() => {});
+  }
+  // for the maker: try a palette on the camera without keeping it, or keep one
+  let trial = -1;
+  window.RLThermal = {
+    lab: oklab, ramp: labRamp, names: () => PALS.map(p => p.name),
+    preview(m) {                                     // m: {name, by, c}; shown, not saved, not in the menu
+      const p = made(m); if (!p) return false;
+      if (trial < 0) { trial = PALS.length; PALS.push(p); } else PALS[trial] = p;
+      upload(); hud.pal = trial; ACCENT.thermal = p.accent; syncPalette(); syncBg();
+      if (MODES[mode] !== "thermal") window.RLSetBg("thermal");
+      if (!raf) display(4.2);
+      return true;
+    },
+    keep(m) {                                        // saved in this browser and added to the menu
+      const p = made(m); if (!p) return -1;
+      if (trial >= 0) { PALS.splice(trial,1); trial = -1; }
+      let i = PALS.findIndex(q => q.name === p.name && q.made);   // the same name and maker: a new version
+      if (i >= 0) PALS[i] = p; else { i = PALS.length; PALS.push(p); }
+      upload(); grid.textContent = ""; PALS.forEach(addButton);
+      if (PAL_API && !p.shared) fetch(PAL_API + "/palettes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p.made) }).catch(() => {});
+      const list = PALS.filter(q => q.made && !q.shared && q !== linked).map(q => q.made).slice(-12);
+      RLStore.set("thermal-mine", JSON.stringify(list));
+      selectPalette(i);
+      return i;
+    },
+    link(m) {
+      const q = new URLSearchParams({ bg: "thermal", palette: m.c.join("-") });
+      if (tidy(m.name, 24)) q.set("pn", tidy(m.name, 24)); if (tidy(m.by, 24)) q.set("pby", tidy(m.by, 24));
+      return location.origin + "/?" + q.toString();
+    },
+  };
   palButton.onclick = () => {
+    fetchShared();
     palButton.setAttribute("aria-expanded","true");
     menu.showModal();
     grid.children[hud.pal].focus();

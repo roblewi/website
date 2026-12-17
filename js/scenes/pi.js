@@ -1,11 +1,20 @@
 /*
- * pi: five ways to find π, one after another (the corner button skips ahead).
+ * pi: seven ways to find π, one after another (the corner button skips ahead).
  *   needles  buffon: needles of length l on boards of width d cross a seam with chance 2l / (π d).
+ *            the corner button bends them into noodles: a curve of any shape and length l crosses
+ *            2l / (π d) times on average, since expectation adds over its pieces; a circle of
+ *            diameter d crosses exactly twice every time, which pins the constant down.
  *   polygons archimedes: polygons inside and outside a circle, sides doubling from 6 to 768.
  *   blocks   galperin: a heavy block pushes a light one at a wall. with a mass ratio of 100^k,
  *            the number of collisions spells the first k+1 digits of π.
- *   coprime  two whole numbers picked at random share no factor with chance 6/π².
+ *   coprime  two whole numbers picked at random share no factor with chance 6/π². pairs are drawn
+ *            up to a million and plotted by their remainders on a grid, so cells whose row and
+ *            column share a factor with the grid's size stay dark.
  *   wheel    a wheel one unit across rolls π along the ground in one turn; the ruler zooms in.
+ *   agm      gauss–legendre: arithmetic and geometric means, which close on each other so fast
+ *            that the number of correct digits roughly doubles each step (bigint arithmetic).
+ *   lattice  gauss's circle problem: the whole-number points in a circle of radius r number about
+ *            π r², with an error that keeps changing sign.
  * each figure sits in the right gutter (full screen when narrow or exploring); the readout is bottom left.
  */
 (function () {
@@ -21,9 +30,11 @@
   // ---------- needles ----------
   const FALL = 0.45, MAXN = 2500;
   const needles = {
-    name: "buffon's needles",
+    get name() { return this.noodles ? "buffon's noodles" : "buffon's needles"; },
+    noodles: false,
     init(S) {
-      this.d = Math.max(44, Math.min(S.w, S.h) / 9); this.l = this.d * 0.8;
+      this.d = Math.max(44, Math.min(S.w, S.h) / 9); this.l = this.d * (this.noodles ? 1.6 : 0.8);
+      this.said = this.noodles ? S.now || 0 : null;
       this.layer = document.createElement("canvas");
       const r = Math.min(window.devicePixelRatio || 1, 1.5);
       this.layer.width = Math.round(S.w * r); this.layer.height = Math.round(S.h * r);
@@ -36,16 +47,30 @@
       // centers uniform over whole boards, so the seam offset is exactly uniform
       const cy = py === undefined ? (((Math.random() * Math.ceil(S.h / d)) | 0) + Math.random()) * d : py + (Math.random() - 0.5) * d * 3;
       const a = Math.random() * Math.PI;
+      if (this.noodles) {                                // a noodle: twelve pieces, turning at random, centered on its middle
+        const P = [[0, 0]]; let th = 0, k = (Math.random() - 0.5) * 0.9;
+        for (let i = 0; i < 12; i++) { k += (Math.random() - 0.5) * 0.7; th += k; const q = P[P.length - 1]; P.push([q[0] + Math.cos(th) * l / 12, q[1] + Math.sin(th) * l / 12]); }
+        const mx = P.reduce((u, q) => u + q[0], 0) / P.length, my = P.reduce((u, q) => u + q[1], 0) / P.length;
+        const pts = P.map(([u, v]) => [u - mx, v - my]), at = this.place(pts, cx, cy, a);
+        let hit = 0; for (let i = 1; i < at.length; i++) hit += Math.abs(Math.floor(at[i][1] / d) - Math.floor(at[i - 1][1] / d));
+        this.falling.push({ cx, cy, a, pts, hit, hand: px !== undefined, t, spin: (Math.random() - 0.5) * 2.4 });
+        return;
+      }
       const y0 = cy - Math.sin(a) * l / 2, y1 = cy + Math.sin(a) * l / 2;
-      this.falling.push({ cx, cy, a, hit: Math.floor(y0 / d) !== Math.floor(y1 / d), hand: px !== undefined, t, spin: (Math.random() - 0.5) * 2.4 });
+      this.falling.push({ cx, cy, a, hit: Math.abs(Math.floor(y1 / d) - Math.floor(y0 / d)), hand: px !== undefined, t, spin: (Math.random() - 0.5) * 2.4 });
+    },
+    place(pts, cx, cy, a, s = 1) { const c = Math.cos(a) * s, n = Math.sin(a) * s; return pts.map(([u, v]) => [cx + u * c - v * n, cy + u * n + v * c]); },
+    path(x, N, a, s, cy) {
+      if (!N.pts) { const l = this.l * s; x.moveTo(N.cx - Math.cos(a) * l / 2, cy - Math.sin(a) * l / 2); x.lineTo(N.cx + Math.cos(a) * l / 2, cy + Math.sin(a) * l / 2); return; }
+      this.place(N.pts, N.cx, cy, a, s).forEach(([u, v], i) => (i ? x.lineTo(u, v) : x.moveTo(u, v)));
     },
     land(N) {
       const x = this.lx, l = this.l;
-      x.lineCap = "round";
-      x.strokeStyle = N.hit ? "rgba(255,96,72,0.8)" : "rgba(226,206,176,0.3)"; x.lineWidth = N.hit ? 1.5 : 1.1;
-      x.beginPath(); x.moveTo(N.cx - Math.cos(N.a) * l / 2, N.cy - Math.sin(N.a) * l / 2); x.lineTo(N.cx + Math.cos(N.a) * l / 2, N.cy + Math.sin(N.a) * l / 2); x.stroke();
-      this.n++; if (N.hit) this.hits++;
-      if (N.hand) { this.handN++; if (N.hit) this.handHits++; this.handX = N.cx; }   // the sound gives a dropped handful its own clatter
+      x.lineCap = "round"; x.lineJoin = "round";
+      x.strokeStyle = N.hit ? (N.hit > 1 ? "rgba(255,170,90,0.85)" : "rgba(255,96,72,0.8)") : "rgba(226,206,176,0.3)"; x.lineWidth = N.hit ? 1.5 : 1.1;
+      x.beginPath(); this.path(x, N, N.a, 1, N.cy); x.stroke();
+      this.n++; this.hits += N.hit;
+      if (N.hand) { this.handN++; this.handHits += N.hit; this.handX = N.cx; }   // the sound gives a dropped handful its own clatter
       if (this.n % 10 === 0 && this.hits) this.hist.push(this.est());
     },
     est() { return this.hits ? 2 * this.l * this.n / (this.d * this.hits) : NaN; },
@@ -69,12 +94,29 @@
         const u = Math.min(1, (t - N.t) / FALL), e = 1 - (1 - u) * (1 - u);
         const a = N.a + N.spin * (1 - e), s = 1 + 0.6 * (1 - e), cy = N.cy - (1 - e) * d * 0.6;
         x.strokeStyle = `rgba(242,239,230,${(0.3 + 0.5 * e).toFixed(3)})`; x.lineWidth = 1.5;
-        x.beginPath(); x.moveTo(N.cx - Math.cos(a) * l * s / 2, cy - Math.sin(a) * l * s / 2); x.lineTo(N.cx + Math.cos(a) * l * s / 2, cy + Math.sin(a) * l * s / 2); x.stroke();
+        x.beginPath(); this.path(x, N, a, s, cy); x.stroke();
+      }
+      if (this.said != null) {                           // the noodles' one line, for a few seconds
+        const age = (S.now || 0) - this.said, al = Math.max(0, Math.min(1, age * 2, (9 - age) / 1.5));
+        if (al > 0) {
+          const F = S.F, fs = S.fs, lines = [];
+          x.font = `${fs}px ${MONO}`; x.textAlign = "left";
+          for (const para of ["any curve of length l crosses 2l/(πd) times on average.", "a circle of diameter d crosses exactly twice: that fixes the 2/π."]) {
+            let cur = "";
+            for (const wd of para.split(" ")) { const tr = cur ? cur + " " + wd : wd; if (cur && x.measureText(tr).width > F.w) { lines.push(cur); cur = wd; } else cur = tr; }
+            lines.push(cur);
+          }
+          const tw = Math.min(F.w, Math.max(...lines.map((q) => x.measureText(q).width)));
+          x.fillStyle = `rgba(11,8,6,${(0.85 * al).toFixed(2)})`; x.fillRect(F.x - 8, F.y - 4, tw + 16, fs * (1.5 * lines.length + 0.6));
+          x.fillStyle = `rgba(242,239,230,${(0.9 * al).toFixed(2)})`;
+          lines.forEach((q, i) => x.fillText(q, F.x, F.y + fs * (1.2 + 1.5 * i)));
+        }
       }
     },
     readout() {
       const e = this.est();
-      return { lines: [`n = ${fmt(this.n)}  crossed = ${fmt(this.hits)}`, "π ≈ 2ln / (d·crossed)"], big: isNaN(e) ? "π ≈ …" : `π ≈ ${e.toFixed(5)}`, est: e, hist: this.hist, what: `${fmt(this.n)} needles` };
+      const what = this.noodles ? "noodles" : "needles";
+      return { lines: [`n = ${fmt(this.n)}  ${this.noodles ? "crossings" : "crossed"} = ${fmt(this.hits)}`, `π ≈ 2ln / (d·${this.noodles ? "crossings" : "crossed"})`], big: isNaN(e) ? "π ≈ …" : `π ≈ ${e.toFixed(5)}`, est: e, hist: this.hist, what: `${fmt(this.n)} ${what}` };
     },
   };
 
@@ -207,39 +249,44 @@
   };
 
   // ---------- coprime ----------
+  // pairs drawn at random up to a million (not a fixed box, which only ever undercounts), each one
+  // lighting the cell of its remainders mod the grid's size. a cell whose row and column share a
+  // prime with that size can never hold a coprime pair, so those stay dark: the sieve shows through
+  const CMAX = 1e6, CN = 160000, CSIZES = [36, 30, 24, 18, 12];
   const coprime = {
     name: "coprime pairs",
     init(S) {
-      const F = S.F, c = Math.max(5, Math.min(9, Math.round(Math.sqrt(F.w * F.h / 5000))));
-      this.c = c; this.cols = Math.max(8, Math.floor(F.w / c)); this.rows = Math.max(8, Math.floor((F.h - 10) / c));
-      const N = this.cols * this.rows; this.order = new Uint32Array(N); for (let i = 0; i < N; i++) this.order[i] = i;
-      for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0, s = this.order[i]; this.order[i] = this.order[j]; this.order[j] = s; }
+      const F = S.F, side = Math.min(F.w, F.h - 10);
+      this.g = CSIZES.find((g) => side / g >= 6) || 12; this.c = Math.floor(side / this.g);
+      const N = this.g * this.g;
+      this.tot = new Uint32Array(N); this.ok = new Uint32Array(N);
       this.n = 0; this.hits = 0; this.hist = []; this.t0 = undefined; this.done = false;
-      this.cell = new Uint8Array(N);
+    },
+    pair() {
+      const a = 1 + ((Math.random() * CMAX) | 0), b = 1 + ((Math.random() * CMAX) | 0), id = (a % this.g) * this.g + (b % this.g);
+      this.tot[id]++; if (gcd(a, b) === 1) { this.ok[id]++; this.hits++; }
+      if (++this.n % 400 === 0) this.hist.push(this.est());
     },
     step(S, t) {
       if (this.t0 === undefined || t < this.t0) this.t0 = t;
-      const N = this.order.length, want = Math.min(N, Math.floor((t - this.t0) * N / 16));
-      while (this.n < want) {
-        const id = this.order[this.n++], i = id % this.cols + 1, j = ((id / this.cols) | 0) + 1, ok = gcd(i, j) === 1;
-        this.cell[id] = ok ? 2 : 1; if (ok) this.hits++;
-        if (this.n % 40 === 0) this.hist.push(this.est());
-      }
-      if (this.n >= N) this.done = true;
+      const u = Math.min(1, (t - this.t0) / 18), want = Math.floor(CN * u * u);   // slow at first, so the first pairs can be seen
+      while (this.n < want) this.pair();
+      if (this.n >= CN) this.done = true;
     },
-    finish(S) { this.step(S, 1e9); this.t0 = 0; this.step(S, 1e9); },
+    finish(S) { while (this.n < CN) this.pair(); this.done = true; },
     est() { return this.hits ? Math.sqrt(6 * this.n / this.hits) : NaN; },
     draw(S) {
-      const { x } = S, F = S.F, c = this.c, ox = F.x + (F.w - this.cols * c) / 2, oy = F.y + F.h - 4, r = Math.max(1, c * 0.32);
-      for (let id = 0; id < this.cell.length; id++) {
-        const v = this.cell[id]; if (!v) continue;
-        x.fillStyle = v === 2 ? "rgba(255,120,90,0.85)" : "rgba(226,206,176,0.16)";
-        x.fillRect(ox + (id % this.cols) * c + c / 2 - r, oy - (((id / this.cols) | 0) + 1) * c + c / 2 - r, 2 * r, 2 * r);
+      const { x } = S, F = S.F, c = this.c, g = this.g, ox = F.x + (F.w - g * c) / 2, oy = F.y + (F.h - g * c) / 2, r = Math.max(1, c * 0.36);
+      for (let id = 0; id < g * g; id++) {
+        const T = this.tot[id]; if (!T) continue;
+        const f = this.ok[id] / T, a = Math.min(1, T / 6);   // 6/π² ≈ 0.61 is a typical cell
+        x.fillStyle = f > 0 ? `rgba(255,120,90,${(a * Math.min(1, 0.25 + f)).toFixed(3)})` : `rgba(226,206,176,${(0.12 * a).toFixed(3)})`;
+        x.fillRect(ox + (id % g) * c + c / 2 - r, oy + ((id / g) | 0) * c + c / 2 - r, 2 * r, 2 * r);
       }
     },
     readout() {
       const e = this.est();
-      return { lines: [`${fmt(this.n)} pairs  ${fmt(this.hits)} coprime`, "chance = 6/π²"], big: isNaN(e) ? "π ≈ …" : `π ≈ ${e.toFixed(5)}`, est: e, hist: this.hist, what: `${fmt(this.n)} pairs` };
+      return { lines: [`${fmt(this.n)} pairs  ${fmt(this.hits)} coprime`, `chance = 6/π² · grid mod ${this.g}`], big: isNaN(e) ? "π ≈ …" : `π ≈ ${e.toFixed(5)}`, est: e, hist: this.hist, what: `${fmt(this.n)} pairs` };
     },
   };
 
@@ -292,7 +339,97 @@
     },
   };
 
-  const METHODS = [needles, polygons, blocks, coprime, wheel];
+  // ---------- agm ----------
+  // gauss–legendre in fixed point: numbers are bigints scaled by 10^PREC. a, b start at 1 and 1/√2;
+  // each step replaces them by their arithmetic and geometric means, and (a+b)²/4t estimates π.
+  // the reference digits come from machin's formula at the same precision
+  const PREC = 190n, ONE = 10n ** PREC, AGM_STEPS = 6, AGM_GAP = 2.2;
+  const isqrt = (n) => { if (n < 2n) return n; let x = 1n << (BigInt(n.toString(2).length) / 2n + 1n); for (;;) { const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; } };   // newton from above: floor √n
+  const atanInv = (k) => { const K = BigInt(k), K2 = K * K; let term = ONE / K, sum = term, n = 1n, sign = -1n; while (term) { term /= K2; const d = term / (2n * n + 1n); if (!d) break; sum += sign * d; sign = -sign; n++; } return sum; };
+  let PI_REF = null;
+  const piRef = () => PI_REF || (PI_REF = (16n * atanInv(5) - 4n * atanInv(239)).toString());
+  const asDec = (v) => { const t = v.toString(); return t[0] + "." + t.slice(1); };
+  const agm = {
+    name: "the agm",
+    init() {
+      let a = ONE, b = isqrt(ONE * ONE / 2n), t = ONE / 4n, p = 1n;
+      const ref = piRef(); this.rows = [];
+      for (let k = 1; k <= AGM_STEPS; k++) {
+        const a1 = (a + b) / 2n; b = isqrt(a * b); t -= p * (a - a1) * (a - a1) / ONE; a = a1; p *= 2n;
+        const e = ((a + b) * (a + b) / (4n * t)).toString();
+        let ok = 0; while (ok < e.length - 12 && e[ok] === ref[ok]) ok++;
+        this.rows.push({ s: asDec(e).slice(0, ok + 5), ok: ok - 1, num: Number(e.slice(0, 17)) / 1e16 });
+      }
+      this.k = 0; this.t0 = undefined; this.done = false;
+    },
+    step(S, t) {
+      if (this.t0 === undefined || t < this.t0) this.t0 = t;
+      this.k = Math.min(AGM_STEPS, 1 + Math.floor((t - this.t0) / AGM_GAP));
+      if (this.k >= AGM_STEPS && t - this.t0 > AGM_STEPS * AGM_GAP) this.done = true;
+    },
+    finish() { this.k = AGM_STEPS; this.done = true; },
+    draw(S) {
+      const { x } = S, F = S.F, fs = S.fs, cw = (x.font = `${fs}px ${MONO}`, x.measureText("0").width), per = Math.max(8, Math.floor((F.w - 4 * cw) / cw));
+      let y = F.y + fs * 1.4;
+      x.textAlign = "left";
+      for (let i = 0; i < this.k; i++) {
+        const R = this.rows[i], good = R.ok + 2;          // "3." plus the correct decimals
+        x.fillStyle = DIM; x.fillText(String(i + 1), F.x, y);
+        for (let j = 0; j < R.s.length; j += per) {
+          const seg = R.s.slice(j, j + per), cut = Math.max(0, Math.min(seg.length, good - j));
+          x.fillStyle = CORAL; x.fillText(seg.slice(0, cut), F.x + 3 * cw, y);
+          x.fillStyle = "rgba(185,179,166,0.4)"; x.fillText(seg.slice(cut), F.x + 3 * cw + cut * cw, y);
+          y += fs * 1.35;
+        }
+        y += fs * 0.5;
+      }
+    },
+    readout() {
+      const R = this.rows[Math.max(0, this.k - 1)];
+      return { lines: ["a, b ← (a+b)/2, √(ab)", "correct digits double each step"], big: this.k ? `${R.ok + 1} digits` : "π ≈ …", est: this.k ? R.num : NaN, digits: this.k ? R.ok + 1 : undefined, what: `${this.k} step${this.k === 1 ? "" : "s"}` };
+    },
+  };
+
+  // ---------- lattice ----------
+  // the whole-number points within r of the origin: about π r² of them, give or take something
+  // that grows slower than r. the picture shows the points while they're big enough to see; the
+  // count goes on to a radius of 20,000
+  const LMAX = 20000, LTIME = 16;
+  const lattice = {
+    name: "circle lattice",
+    init(S) {
+      const F = S.F; this.side = Math.min(F.w, F.h - 10); this.rv = Math.max(6, Math.floor((this.side / 2.2 - 1) / 2));
+      this.r = 0; this.N = 0; this.hist = []; this.t0 = undefined; this.done = false;
+    },
+    count(r) { let N = 0; const r2 = r * r; for (let x = 0; x <= r; x++) { let y = Math.floor(Math.sqrt(r2 - x * x)); while (y * y > r2 - x * x) y--; while ((y + 1) * (y + 1) <= r2 - x * x) y++; N += (x ? 2 : 1) * (2 * y + 1); } return N; },
+    step(S, t) {
+      if (this.t0 === undefined || t < this.t0) this.t0 = t;
+      const u = Math.min(1, (t - this.t0) / LTIME);
+      // one radius at a time while the points can be seen, then faster and faster up to LMAX
+      const r = u < 0.55 ? Math.max(1, Math.round(this.rv * u / 0.55)) : Math.round(this.rv * Math.pow(LMAX / this.rv, (u - 0.55) / 0.45));
+      if (r !== this.r) { this.r = r; this.N = this.count(r); this.hist.push(this.est()); }
+      if (u >= 1) this.done = true;
+    },
+    finish() { this.r = LMAX; this.N = this.count(LMAX); this.done = true; },
+    est() { return this.r ? this.N / (this.r * this.r) : NaN; },
+    draw(S) {
+      const { x } = S, F = S.F, rv = Math.min(this.r, this.rv), c = this.side / (2 * rv + 2), cx = F.x + F.w / 2, cy = F.y + (F.h - 10) / 2, r2 = rv * rv;
+      if (!rv) return;
+      for (let i = -rv - 1; i <= rv + 1; i++) for (let j = -rv - 1; j <= rv + 1; j++) {
+        const inn = i * i + j * j <= r2;
+        if (inn) { x.fillStyle = "rgba(255,120,90,0.32)"; x.fillRect(cx + (i - 0.5) * c, cy + (j - 0.5) * c, c - (c > 4 ? 1 : 0), c - (c > 4 ? 1 : 0)); }
+        if (c >= 4) { x.fillStyle = inn ? "rgba(255,150,110,0.95)" : "rgba(226,206,176,0.25)"; x.fillRect(cx + i * c - 1, cy + j * c - 1, 2, 2); }
+      }
+      x.strokeStyle = CREAM; x.lineWidth = 1.2; x.beginPath(); x.arc(cx, cy, rv * c, 0, 7); x.stroke();
+      if (this.r > this.rv) { x.font = `${S.fs}px ${MONO}`; x.fillStyle = DIM; x.textAlign = "center"; x.fillText(`r = ${fmt(this.r)}`, cx, cy + rv * c + S.fs * 2); x.textAlign = "left"; }
+    },
+    readout() {
+      const e = this.est();
+      return { lines: [`r = ${fmt(this.r)}  points = ${fmt(this.N)}`, "π ≈ points / r²"], big: isNaN(e) ? "π ≈ …" : `π ≈ ${e.toFixed(6)}`, est: e, hist: this.hist, what: `radius ${fmt(this.r)}` };
+    },
+  };
+
+  const METHODS = [needles, polygons, blocks, coprime, wheel, agm, lattice];
   const SEEN = new Set();
 
   const scene = {
@@ -317,7 +454,7 @@
     },
     begin(m) {
       this.m = m; this.cur = METHODS[m]; this.cur.init(this); this.rest = null; this.taps = [];
-      SEEN.add(m); if (SEEN.size === METHODS.length && window.RLAch) RLAch.unlock("fiveways");
+      SEEN.add(m); if (SEEN.size === METHODS.length && window.RLAch) RLAch.unlock("fiveways");   // the id predates the sixth and seventh
       if (window.RLSyncAction) window.RLSyncAction();
     },
     draw(t) {
@@ -343,9 +480,10 @@
           x.stroke();
         }
       }
-      if (this.rest != null && !isNaN(R.est)) {          // the verdict: digits right and how far off
-        const err = Math.abs(R.est - Math.PI), digits = err === 0 ? Math.max(1, R.big.length - 5) : Math.max(0, Math.floor(-Math.log10(err / 5)) + 1 - (err > 0.5 ? 1 : 0));
-        const msg = `${R.what} · ${digits} digit${digits === 1 ? "" : "s"} · off ${err < 1e-6 ? "< 0.000001" : err.toFixed(4)}`;
+      if (this.rest != null && !isNaN(R.est)) {          // the verdict: correct significant digits (off by at most half a unit in the last one) and how far off
+        const err = Math.abs(R.est - Math.PI), digits = R.digits !== undefined ? R.digits : err === 0 ? Math.max(1, R.big.length - 5) : Math.max(0, Math.floor(-Math.log10(err / 5)));
+        const off = R.digits !== undefined && R.digits > 6 ? `< 10^-${R.digits - 1}` : err < 1e-6 ? "< 0.000001" : err.toFixed(4);
+        const msg = `${R.what} · ${digits} digit${digits === 1 ? "" : "s"} · off ${off}`;
         x.font = `${fs * 0.9}px ${MONO}`;
         x.fillStyle = "rgba(11,8,6,0.88)"; x.fillRect(lx - 10, by - fs * 2.4, Math.min(bw + 20, x.measureText(msg).width + 20), fs * 2);
         x.fillStyle = CREAM; x.fillText(msg, lx, by - fs * 0.95);
@@ -357,6 +495,7 @@
         if (t - this.rest > REST + 1.2) { this.begin((this.m + 1) % METHODS.length); return this.frame(t); }
         this.taps = []; this.draw(t); return;
       }
+      this.now = t;
       this.cur.step(this, t, this.taps); this.taps = [];
       if (this.cur.done) this.rest = t;
       this.draw(t);
@@ -366,11 +505,15 @@
     },
     // leaving pi: let go of the needles' full-screen layer (begin() makes a new one)
     stop() { needles.layer = needles.lx = null; },
+    // on the needles the button bends them into noodles and back; everywhere else it skips ahead
     action: {
-      label: () => `next: ${METHODS[(scene.m + 1) % METHODS.length].name.split(" ").pop()}`,
-      title: "five ways to find π; skip to the next one",
+      label: () => (scene.cur === needles ? (needles.noodles ? "needles" : "noodles") : `next: ${METHODS[(scene.m + 1) % METHODS.length].name.split(" ").pop()}`),
+      title: "seven ways to find π",
       run: () => {
-        scene.begin((scene.m + 1) % METHODS.length);
+        if (scene.cur === needles) {
+          needles.noodles = !needles.noodles; scene.begin(0);
+          if (needles.noodles && window.RLAch) RLAch.unlock("noodles");
+        } else scene.begin((scene.m + 1) % METHODS.length);
         if (document.documentElement.classList.contains("still")) scene.still();
       },
     },

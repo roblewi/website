@@ -116,17 +116,18 @@
   // exposure: run one orbit, bin it into cells of g device px, and take a high percentile of
   // the cell counts as the density that should reach the top of the ramp
   function exposure(k, s, scalePx) {
-    const g = 3, n = 24000, cell = g / scalePx, H = new Map();
+    const g = 3, n = 24000, cell = g / scalePx, K = exposure.K || (exposure.K = new Float64Array(n));
     let x = 0.1, y = 0.13;
     for (let i = 0; i < 120 + n; i++) {
       const nx = s * (Math.sin(k[0] * y) + k[2] * Math.cos(k[0] * x)), ny = s * (Math.sin(k[1] * x) + k[3] * Math.cos(k[1] * y));
       x = nx + (Math.random() - 0.5) * 2e-4; y = ny + (Math.random() - 0.5) * 2e-4;
-      if (i < 120) continue;
-      const key = Math.floor(x / cell) * 65536 + Math.floor(y / cell);
-      H.set(key, (H.get(key) || 0) + 1);
+      if (i >= 120) K[i - 120] = Math.floor(x / cell) * 65536 + Math.floor(y / cell);
     }
-    const c = Float64Array.from(H.values()).sort();
-    const top = c[Math.min(c.length - 1, Math.floor(c.length * 0.995))];
+    K.sort();                                         // equal cells sit together: count the runs (no hash map, no garbage)
+    const C = exposure.C || (exposure.C = new Float64Array(n)); let m = 0, run = 1;
+    for (let i = 1; i <= n; i++) { if (i < n && K[i] === K[i - 1]) run++; else { C[m++] = run; run = 1; } }
+    const c = C.subarray(0, m).sort();
+    const top = c[Math.min(m - 1, Math.floor(m * 0.995))];
     return MASS * top / n / (g * g);                  // density per device pixel at that percentile
   }
 
@@ -197,8 +198,10 @@
       // once a pixel holds a couple of thousand hits, which is exactly what the seed point does), else half
       G.tex = gl.createTexture(); G.fb = gl.createFramebuffer();
       const full = gl.getExtension("EXT_float_blend") && gl.getExtension("OES_texture_float_linear");
-      for (const [fmt, type] of full ? [[gl.RGBA32F, gl.FLOAT], [gl.RGBA16F, gl.HALF_FLOAT]] : [[gl.RGBA16F, gl.HALF_FLOAT]]) {
-        gl.bindTexture(gl.TEXTURE_2D, G.tex); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, 4, 4, 0, gl.RGBA, type, null);
+      // one channel: there is one attractor at a time, and a single-channel buffer is a quarter of the
+      // memory traffic for the fade, the points' blending, and the mipmaps (all of it, on a laptop gpu)
+      for (const [fmt, type] of full ? [[gl.R32F, gl.FLOAT], [gl.R16F, gl.HALF_FLOAT]] : [[gl.R16F, gl.HALF_FLOAT]]) {
+        gl.bindTexture(gl.TEXTURE_2D, G.tex); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, 4, 4, 0, gl.RED, type, null);
         gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0);
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { G.fmt = fmt; G.type = type; break; }
       }
@@ -220,11 +223,11 @@
       if (this.fb === undefined) { this.G = makeGL(); this.fb = this.G ? null : cpu; if (this.G) this.G.c.addEventListener("webglcontextlost", () => { this.fb = cpu; }); }
       if (this.fb) { this.action = undefined; return this.fb.setup(x, w, h); }
       this.x = x; this.w = w; this.h = h;
-      const G = this.G, gl = G.gl, r = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.5e6 / (w * h)));   // keep the float buffer under ~90 MB
+      const G = this.G, gl = G.gl, r = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h)));   // at most ~3.6 M pixels: a retina laptop shades at about 1.6x
       this.r = r; this.W = Math.round(w * r); this.H = Math.round(h * r);
       G.c.width = this.W; G.c.height = this.H;
       gl.bindTexture(gl.TEXTURE_2D, G.tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, G.fmt, this.W, this.H, 0, gl.RGBA, G.type, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, G.fmt, this.W, this.H, 0, gl.RED, G.type, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -233,6 +236,7 @@
       const small = Math.min(w, h) < 700;
       this.home = [{ x: 0.5, y: 0.53 }];
       this.N = small ? 600000 : 1400000;
+      if (!this.Nact || this.Nact > this.N) this.Nact = this.N;   // the points actually stepped: see pace()
       this.R = w > h ? Math.max(h * 0.6, w * 0.47) : Math.min(w * 0.62, h * 0.4);   // on wide screens it spills past the panels
       if (!this.slots || this.slots.length !== this.home.length || this.slots[0].N !== this.N) {
         if (this.slots) for (const S of this.slots) S.bufs.forEach(b => gl.deleteBuffer(b));
@@ -322,12 +326,12 @@
         L.k4 = k; L.s = s;
         gl.uniform4f(U.k, k[0], k[1], k[2], k[3]); gl.uniform1f(U.s, s);
         gl.uniform2f(U.o, L.ox / this.w * 2 - 1, 1 - L.oy / this.h * 2); gl.uniform2f(U.sc, L.sc * 2 / this.w, -L.sc * 2 / this.h);
-        const wt = (1 - k0) * MASS / this.N, m = [0, 0, 0, 0]; m[S.i] = wt;
+        const wt = (1 - k0) * MASS / this.Nact, m = [0, 0, 0, 0]; m[S.i] = wt;
         gl.uniform4f(U.w, m[0], m[1], m[2], m[3]);
         gl.bindVertexArray(S.vaos[S.cur]);
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, G.tf);
         gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, S.bufs[1 - S.cur]);
-        gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, this.N); gl.endTransformFeedback();
+        gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, this.Nact); gl.endTransformFeedback();
         gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
         S.cur = 1 - S.cur;
       }
@@ -367,11 +371,22 @@
       if (this.t0 === null) this.t0 = t;
       const rel = t - this.t0, dt = this.last === null ? 1 / 30 : Math.min(0.1, Math.max(0.005, rel - this.last));
       this.last = rel; this.now = rel;
+      this.pace(dt);
       const e = Math.min(1, dt / 1.6);                   // the pointer's lean eases in
       this.lean[0] += (this.leanT[0] - this.lean[0]) * e; this.lean[1] += (this.leanT[1] - this.lean[1]) * e;
       this.run(rel, dt, true);
       this.expose(rel, 6);
       this.tone(rel);
+    },
+    // the point budget follows the frame rate: a slow machine steps fewer points (each weighs more,
+    // so the picture keeps its brightness and only gets a little grainier); a fast one gets them all
+    pace(dt) {
+      this.ft = this.ft ? this.ft + (dt - this.ft) * 0.1 : dt;
+      this.paceAt = (this.paceAt || 0) + 1;
+      if (this.paceAt < 20) return;                     // judge every 20 frames, on the smoothed frame time
+      this.paceAt = 0;
+      if (this.ft > 1 / 40) this.Nact = Math.max(200000, Math.round(this.Nact * 0.75));
+      else if (this.ft < 1 / 55) this.Nact = Math.min(this.N, Math.round(this.Nact * 1.15));
     },
     still() {
       if (this.fb) return this.fb.still();
