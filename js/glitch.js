@@ -154,51 +154,9 @@
   const DISPLAY = COMMON + `
     uniform sampler2D uState;
     uniform vec2 uRes;
-    uniform float uTime, uDim, uMode, uPal;
-    vec3 ramp5(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){
-      vec3 k = mix(a, b, smoothstep(0.0, 0.25, t));
-      k = mix(k, c, smoothstep(0.25, 0.5, t));
-      k = mix(k, d, smoothstep(0.5, 0.75, t));
-      return mix(k, e, smoothstep(0.75, 1.0, t));
-    }
-    vec3 thermal(float t){
-      // after the palettes on flir's cameras: 0 ironbow, 1 arctic, 2 white hot, 3 rainbow hc, 4 lava,
-      // 5 glowbow, 6 black hot, 7 sepia, 8 fusion; then our own: 9 carolina, 10 aurora, 11 bands (rainbow in ten
-      // steps), 12 isotherm (gray with the hottest tenth flagged, as a camera's alarm does), 13 phosphor, 14 cubehelix
-      if (uPal > 13.5) {         // dave green's cubehelix: brightness rises steadily while the hue turns a full circle and a half
-        float a = 6.28318 * (0.5 / 3.0 + 1.0 - 1.5 * t), m = t * (1.0 - t) * 0.5;
-        return clamp(t + m * vec3(-0.14861 * cos(a) + 1.78277 * sin(a), -0.29227 * cos(a) - 0.90649 * sin(a), 1.97294 * cos(a)), 0.0, 1.0);
-      }
-      if (uPal > 12.5) return mix(vec3(0.0, 0.03, 0.0), vec3(0.25, 1.0, 0.35), pow(t, 1.2)) + vec3(0.6, 0.4, 0.6) * smoothstep(0.85, 1.0, t);
-      if (uPal > 11.5) {
-        vec3 hot = mix(vec3(0.9, 0.1, 0.05), vec3(1.0, 0.9, 0.2), smoothstep(0.9, 1.0, t));
-        return t > 0.9 ? hot : vec3(pow(t, 1.15) * 0.85);
-      }
-      if (uPal > 10.5) {
-        float q = (floor(t * 10.0) + 0.5) / 10.0;
-        return clamp(vec3(1.5 - abs(q * 4.0 - 3.0), 1.5 - abs(q * 4.0 - 2.0), 1.5 - abs(q * 4.0 - 1.0)), 0.0, 1.0) * (0.25 + 0.75 * step(0.1, t));
-      }
-      if (uPal > 9.5) return ramp5(t, vec3(0.01, 0.03, 0.02), vec3(0.04, 0.24, 0.18), vec3(0.12, 0.75, 0.56), vec3(0.48, 0.31, 0.84), vec3(0.95, 0.85, 1.0));
-      if (uPal > 8.5) return ramp5(t, vec3(0.02, 0.04, 0.09), vec3(0.07, 0.16, 0.29), vec3(0.25, 0.45, 0.65), vec3(0.48, 0.69, 0.83), vec3(1.0));
-      if (uPal > 7.5) return ramp5(t, vec3(0.02, 0.0, 0.12), vec3(0.35, 0.05, 0.65), vec3(0.85, 0.1, 0.45), vec3(1.0, 0.6, 0.1), vec3(1.0, 1.0, 0.75));
-      if (uPal > 6.5) return ramp5(t, vec3(0.05, 0.03, 0.01), vec3(0.28, 0.17, 0.08), vec3(0.55, 0.38, 0.2), vec3(0.8, 0.65, 0.45), vec3(1.0, 0.94, 0.82));
-      if (uPal > 5.5) return vec3(pow(1.0 - t, 1.15));
-      if (uPal > 4.5) return ramp5(t, vec3(0.0), vec3(0.45, 0.0, 0.0), vec3(0.95, 0.3, 0.0), vec3(1.0, 0.8, 0.15), vec3(1.0, 1.0, 0.95));
-      if (uPal > 3.5) return ramp5(t, vec3(0.0, 0.02, 0.05), vec3(0.0, 0.28, 0.42), vec3(0.45, 0.1, 0.45), vec3(0.95, 0.35, 0.12), vec3(1.0, 0.95, 0.6));
-      if (uPal > 2.5) {          // 3 rainbow ("high contrast")
-        return clamp(vec3(1.5 - abs(t * 4.0 - 3.0), 1.5 - abs(t * 4.0 - 2.0), 1.5 - abs(t * 4.0 - 1.0)), 0.0, 1.0) * smoothstep(0.0, 0.15, t);
-      }
-      if (uPal > 1.5) return vec3(pow(t, 1.15));                     // 2 white-hot
-      if (uPal > 0.5) {          // 1 arctic: deep blue through cyan to white, a little gold at the top
-        vec3 c = mix(vec3(0.0, 0.02, 0.1), vec3(0.0, 0.25, 0.55), smoothstep(0.0, 0.35, t));
-        c = mix(c, vec3(0.2, 0.85, 0.95), smoothstep(0.3, 0.7, t));
-        return mix(c, vec3(1.0, 0.92, 0.6), smoothstep(0.7, 1.0, t));
-      }
-      vec3 c = mix(vec3(0.02, 0.0, 0.08), vec3(0.32, 0.0, 0.55), smoothstep(0.0, 0.25, t));   // 0 ironbow
-      c = mix(c, vec3(0.86, 0.06, 0.28), smoothstep(0.2, 0.5, t));
-      c = mix(c, vec3(1.0, 0.55, 0.02), smoothstep(0.45, 0.75, t));
-      return mix(c, vec3(1.0, 0.98, 0.78), smoothstep(0.72, 1.0, t));
-    }
+    uniform float uTime, uDim, uMode, uRow;
+    uniform sampler2D uMap;
+    vec3 thermal(float t){ return texture2D(uMap,vec2(clamp(t,0.0,1.0),uRow)).rgb; }
     float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
     vec3 rgbAt(vec2 uv, float ca){
@@ -371,25 +329,115 @@
     frame++;
   }
   function display(time) {
-    pass(progs.display, null, { uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uPal: hud.pal });
+    pass(progs.display, null, { uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uMap: paletteTex, uRow: (hud.pal + 0.5) / PALS.length });
     hud.draw(time);
   }
 
   // ---------- thermal hud: a camera readout over the image. click cycles the palette ----------
-  const PALS = [["ironbow", "#ff8a3d"], ["arctic", "#5fd8f0"], ["white hot", "#e8e8e8"], ["rainbow hc", "#9cff6a"], ["lava", "#ff6a3d"],
-    ["glowbow", "#ffb23d"], ["black hot", "#cfcfcf"], ["sepia", "#d9b48a"], ["fusion", "#ff5c8a"],
-    ["carolina", "#7bafd4"], ["aurora", "#3fe0a8"], ["bands", "#ffd24a"], ["isotherm", "#ff5a2a"], ["phosphor", "#6cff7a"], ["cubehelix", "#c99be0"]];
-  // hard-edged and computed scale-bar stops for bands and cubehelix, matching the shader
-  const rainbow = (t) => [1.5 - Math.abs(t * 4 - 3), 1.5 - Math.abs(t * 4 - 2), 1.5 - Math.abs(t * 4 - 1)];
-  const css = (c) => "rgb(" + c.map((v) => Math.round(255 * Math.min(1, Math.max(0, v)))).join(",") + ")";
-  const BANDS = [];
-  for (let i = 0; i < 10; i++) { const q = (i + 0.5) / 10, c = css(rainbow(q).map((v) => v * (i ? 1 : 0.25))); BANDS.push([i / 10, c], [(i + 1) / 10, c]); }
-  const HELIX = Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8, a = 2 * Math.PI * (0.5 / 3 + 1 - 1.5 * t), m = t * (1 - t) / 2, c = Math.cos(a), s = Math.sin(a);
-    return css([t + m * (-0.14861 * c + 1.78277 * s), t + m * (-0.29227 * c - 0.90649 * s), t + m * 1.97294 * c]);
+  /* Curl and Phase from cmocean. Gist Stern from Matplotlib (GIST).
+The MIT License (MIT)
+
+Copyright (c) 2015 Kristen M. Thyng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  */
+  function imported(name) {
+    const bytes = atob({
+      curl: "FB1D/xUfRP8VIUX/FiNG/xYlR/8XJ0j/FylK/xgrS/8YLUz/GC9N/xkwTv8ZMk//GTRQ/xo2Uv8aOFP/GjpU/xs8Vf8bPVb/Gz9X/xtBWf8bQ1r/G0Vb/xxHXP8cSF3/HEpe/xxMYP8cTmH/G1Bi/xtSY/8bU2T/G1Vl/xtXZv8aWWf/Gltp/xpdav8ZX2v/GWBs/xhibf8XZG7/F2Zv/xZocP8VanH/FWxy/xRuc/8TcHP/EnF0/xJzdf8RdXb/EXd3/xB5d/8Qe3j/EH15/xF/ev8RgHr/EoJ7/xSEe/8Vhnz/F4h8/xqKff8ci33/H41+/yKPfv8lkX7/KZJ//yyUf/8wln//NJeA/ziZgP88moH/P5yB/0Sdgv9In4L/TKCD/1Cig/9Uo4T/WKWF/1ymhf9fqIb/Y6mH/2eqiP9rrIn/b62K/3OujP92sI3/erGO/36yj/+BtJH/hbWS/4i3lP+MuJb/j7mX/5K7mf+WvJv/mb2c/5y/nv+gwKD/o8Ki/6bDpP+pxKb/rcap/7DHq/+zya3/tsqv/7nMsf+8zbT/v8+2/8LQuf/F0rv/yNS+/8vVwP/O18P/0djF/9TayP/W3Mv/2d3N/9zf0P/f4dP/4uLW/+Xk2P/n5tv/6uje/+3p4f/w6+T/8+3n//Xv6v/48e3/+/Pw//318//99fP/+/Lw//rw7f/57en/+Ovm//fp4//25t//9eTc//Th2P/z39X/8tzS//Hazv/w18v/79XI/+7SxP/t0MH/7M2+/+zLu//ryLf/6sa0/+nDsf/pwa7/6L+r/+e8qP/nuqX/5rei/+W1n//lspz/5LCZ/+Otlv/jq5P/4qiR/+Gmjv/ho4v/4KCJ/9+ehv/fm4T/3pmC/92Wf//dlH3/3JF7/9uPef/bjHf/2op1/9mHc//YhXH/14Jw/9eAbv/WfW3/1Xtr/9R4av/Tdmn/0nNo/9FxZ//Qb2b/zmxl/81qZP/MaGT/y2Vj/8ljYv/IYWL/x15h/8VcYf/EWmH/wlhg/8FWYP+/U2D/vVFg/7xPYP+6TWD/uEtg/7dJX/+1R1//s0Vf/7FDX/+wQV//rj9f/6w9YP+qPGD/qDpg/6Y4YP+kNmD/ojRg/6AzYP+eMWD/nC9g/5otYP+XLGD/lSpg/5MpYP+RJ2D/jyZg/4wkYP+KI2D/iCFg/4UgX/+DH1//gR5f/34cX/98G17/eRpe/3cZXf90GV3/chhc/28XW/9tFlr/ahZZ/2cVWP9lFVf/YhRW/18UVf9dFFP/WhNS/1cTUP9VE0//UhJN/08SS/9NEkr/ShFI/0gRRv9FEET/QhBC/0AQQP89Dz3/Ow47/zgOOf82DTf/Mw01/w==",
+      phase: "p3cM/6l2Dv+qdRD/rHQS/610FP+vcxb/sHIX/7JxGf+zcBv/tG8c/7ZuHv+3bR//uGwh/7pqI/+7aST/vGgm/71nJ/++Zin/wGUr/8FkLP/CYy7/w2Iv/8RhMf/FYDP/xl80/8ddNv/IXDj/yVs6/8paO//LWT3/zFg//81WQf/OVUP/z1RE/9BTRv/RUUj/0lBK/9NPTP/TTk7/1ExQ/9VLU//WSlX/1khX/9dHWf/YRVv/2ERe/9lDYP/aQWP/2kBl/9s+aP/bPWr/3Dtt/9w6cP/cOXL/3Td1/902eP/dNHv/3jN+/94xgf/eMIT/3i+H/94tiv/eLI3/3iuQ/94qk//eKZb/3iiZ/90nnP/dJqD/3Saj/9wlpv/cJan/2yWs/9slr//aJbL/2SW1/9gmuP/YJrv/1ye+/9Yowf/VKcP/1CrG/9Mryf/SLMv/0S3O/88v0P/OMNL/zTLU/8wz1//KNdn/yTbb/8c43P/GOt7/xDvg/8M94v/BP+P/wEHl/75C5v+8ROj/u0bp/7lH6v+3Sev/tUvs/7RN7f+yTu7/sFDv/65S8P+sU/D/qlXx/6hW8v+mWPL/pFry/6Jb8/+gXfP/nl7z/5xg8/+ZYfT/l2P0/5Vk9P+TZvP/kGfz/45p8/+MavP/iWvy/4dt8v+EbvL/gnDx/39x8P99cvD/enPv/3h17v91du3/c3fs/3B46/9teur/anvp/2h86P9lfeb/Yn7l/19/5P9dgOL/WoHh/1eC3/9Ug93/UoTc/0+F2v9Mhtj/SYfW/0eI1P9EidL/QonQ/z+Kzv89i8z/OovK/ziMyP81jcb/M43E/zGOwv8vjsD/LY++/yuPvP8qkLn/KJC3/yaQtf8lkbP/I5Gx/yKSr/8hkq3/IJKr/x+Tqf8ek6f/HZOl/xyTo/8blKH/GpSf/xmUnf8YlJz/F5Wa/xaVmP8WlZb/FZWU/xSWkv8TlpD/EpaO/xGWjP8Ql4r/D5eI/w+Xhv8Ol4T/DZeC/wyYgP8MmH3/C5h7/wuYef8LmHf/C5l0/wuZcv8MmXD/DZlt/w+Za/8QmWj/Eplm/xSZY/8WmWD/GZpd/xuaW/8emlj/IZpV/ySZUv8nmU//KplM/y2ZSf8xmUb/NJlC/ziYP/87mDz/P5g4/0OXNf9HlzL/SpYu/06WK/9SlSj/VpUl/1qUIv9dkyD/YZId/2SSG/9okRn/a5AX/26PFf9xjhP/dI0S/3eNEf95jBD/fIsP/3+KD/+BiQ7/g4gO/4aHDf+Ihw3/ioYN/4yFDf+OhA3/kYMN/5OCDf+VgQ3/l4AN/5h/Df+afg3/nH0N/558Df+gew3/onoN/6R5Df+meAz/p3cM/w==",
+      gist_stern: "AAAA/xIBAv8kAgT/NgMG/0kECP9bBQr/bQYM/38HDv+SCBD/pAkS/7YKFP/JCxb/2wwY/+0NGv/+Dhz/+Q8e//QQIP/vESL/6hIk/+UTJv/gFCj/2xUq/9YWLP/RFy7/zBgw/8cZMv/CGjT/vRs2/7gcOP+0HTr/rx48/6ofPv+lIED/oCBB/5siRP+WI0b/kSRI/4wkSf+HJkz/gidO/30oUP94KFH/cypU/24rVv9pLFj/ZCxZ/18uXP9aL17/VTBg/1AwYf9LMmT/RjNm/0E0aP88NGn/NzZs/zI3bv8tOHD/KDhx/yM6dP8eO3b/GTx4/xQ8ef8PPnz/Cj9+/0BAgP9BQYL/QUGD/0NDhv9ERIj/RUWK/0ZGjP9HR47/SEiQ/0lJkv9JSZP/S0uW/0xMmP9NTZr/Tk6c/09Pnv9QUKD/UVGi/1FRo/9TU6b/VFSo/1VVqv9WVqz/V1eu/1hYsP9ZWbL/WVmz/1tbtv9cXLj/XV26/15evP9fX77/YGDA/2Fhwv9hYcP/Y2PG/2RkyP9lZcr/ZmbM/2dnzv9oaND/aWnS/2lp0/9ra9b/bGzY/21t2v9ubtz/b2/e/3Bw4P9xceL/cXHj/3Nz5v90dOj/dXXq/3Z27P93d+7/eHjw/3l58v95efP/e3v2/3x8+P99ffr/fn78/39//v+AgPz/gYH4/4KC9P+Dg/D/g4Pr/4SF5/+GhuP/h4ff/4iI2v+Jidb/iorS/4uLzv+MjMn/jY3F/46Owf+Pj73/kJC4/5GRtP+SkrD/k5Os/5OTp/+VlaP/lpaf/5eXmv+YmJb/mZmS/5qajv+bm4n/nJyF/52dgf+enn3/n594/6CgdP+hoXD/oqJs/6OjZ/+jo2P/paVf/6amW/+np1b/qKhS/6mpTv+qqkr/q6tF/6ysQf+trT3/rq45/6+vNP+wsDD/sbEs/7KyKP+zsyP/s7Mf/7W1G/+2thf/t7cS/7i4Dv+5uQr/uroG/7u7Af+8vAL/vb0F/76+Cf+/vw3/wMAR/8HBFf/Cwhj/w8Mc/8PDIP/ExST/xcYn/8fHK//IyC//yckz/8rKN//Lyzr/y8w+/83NQv/Ozkb/z89J/9DQTf/R0VH/0tJV/9PTWP/T01z/1dVg/9bWZP/X12j/2Nhr/9nZb//a2nP/29t3/9zcev/d3X7/3t6C/9/fhv/g4Ir/4eGN/+Likf/j45X/4+OZ/+XlnP/m5qD/5+ek/+joqP/p6av/6uqv/+vrs//s7Lf/7e27/+7uvv/v78L/8PDG//Hxyv/y8s3/8/PR//Pz1f/09dn/9fbd//f34P/4+OT/+fno//r67P/7++//+/zz//399//+/vv//////w==",
+    }[name]);
+    return t => [0,1,2].map(k => bytes.charCodeAt(4*Math.round(t*255)+k)/255);
+  }
+  // Thermal: one RGB sampler per palette, shared by WebGL, HUD and picker.
+  const clamp = x => Math.min(1, Math.max(0, x));
+  const smooth = (a,b,t) => { const x = clamp((t-a)/(b-a)); return x*x*(3-2*x); };
+  const mix = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+  const gray = v => [v,v,v];
+  const rgb = hex => hex.match(/[0-9a-f]{2}/gi).map(pair => parseInt(pair,16)/255);
+  function ramp(colors, mode = "linear") {
+    const stops = colors.map(c => typeof c === "string" ? rgb(c) : c);
+    if (mode === "cyclic") stops.push(stops[0]);
+    return t => {
+      if (mode === "discrete") return stops[Math.min(stops.length-1, Math.floor(t*stops.length))];
+      const x = t*(stops.length-1), i = Math.min(stops.length-2, Math.floor(x));
+      return mix(stops[i],stops[i+1],mode === "smooth" ? smooth(0,1,x-i) : x-i);
+    };
+  }
+  const five = (...colors) => ramp(colors, "smooth");
+  const palette = (name,accent,sample) => ({name,accent,sample});
+  const PALS = [
+    palette("ironbow","#ff8a3d",t => {
+      let c = mix([.02,0,.08],[.32,0,.55],smooth(0,.25,t));
+      c = mix(c,[.86,.06,.28],smooth(.2,.5,t));
+      c = mix(c,[1,.55,.02],smooth(.45,.75,t));
+      return mix(c,[1,.98,.78],smooth(.72,1,t));
+    }),
+    palette("arctic","#5fd8f0",t => {
+      let c = mix([0,.02,.1],[0,.25,.55],smooth(0,.35,t));
+      c = mix(c,[.2,.85,.95],smooth(.3,.7,t));
+      return mix(c,[1,.92,.6],smooth(.7,1,t));
+    }),
+    palette("white hot","#e8e8e8",t => gray(t**1.15)),
+    palette("rainbow hc","#9cff6a",t => [3,2,1].map(n => clamp(1.5-Math.abs(t*4-n))*smooth(0,.15,t))),
+    palette("lava","#ff6a3d",five([0,.02,.05],[0,.28,.42],[.45,.1,.45],[.95,.35,.12],[1,.95,.6])),
+    palette("glowbow","#ffb23d",five(gray(0),[.45,0,0],[.95,.3,0],[1,.8,.15],[1,1,.95])),
+    palette("black hot","#cfcfcf",t => gray((1-t)**1.15)),
+    palette("sepia","#d9b48a",five([.05,.03,.01],[.28,.17,.08],[.55,.38,.2],[.8,.65,.45],[1,.94,.82])),
+    palette("carolina","#7bafd4",five([.02,.04,.09],[.07,.16,.29],[.25,.45,.65],[.48,.69,.83],gray(1))),
+    palette("aurora","#3fe0a8",five([.01,.03,.02],[.04,.24,.18],[.12,.75,.56],[.48,.31,.84],[.95,.85,1])),
+    palette("phosphor","#6cff7a",t => mix([0,.03,0],[.25,1,.35],t**1.2).map((v,i) => v+[.6,.4,.6][i]*smooth(.85,1,t))),
+    palette("cubehelix","#c99be0",t => {
+      const a=2*Math.PI*(7/6-1.5*t), m=t*(1-t)/2, c=Math.cos(a), s=Math.sin(a);
+      return [t+m*(-.14861*c+1.78277*s),t+m*(-.29227*c-.90649*s),t+m*1.97294*c];
+    }),
+    palette("porcelain","#ff8570",ramp(["040f33","0c39bc","fff5df","ff4221","420010"])),
+    palette("toxic","#caff30",ramp(["030503","273000","b2ef00","fff000","fffec8"])),
+    palette("cga","#55ffff",ramp(["000000","55ffff","ff55ff","ffffff"],"discrete")),
+    palette("negative","#ffac93",ramp(["ffefbb","ff986b","c52651","530831","040006"])),
+    palette("curl","#87e3ca",imported("curl")),
+    palette("petroleum","#ff76c8",ramp(["060612","007782","f0279e","92ff46","051023"])),
+    palette("gist stern","#f6de71",imported("gist_stern")),
+    palette("phase","#e798ff",imported("phase")),
+  ];
+
+  // Keep v44 preferences meaningful after deletions. New choices use stable names.
+  const oldNames = ["ironbow","arctic","white hot","rainbow hc","lava","glowbow","black hot","sepia",
+    "ironbow","carolina","aurora","rainbow hc","white hot","phosphor","cubehelix"];
+  const saved = RLStore.get("thermal-pal-name") || oldNames[Number(RLStore.get("thermal-pal"))];
+  const table = new Uint8Array(256*4*PALS.length);
+  PALS.forEach((p,row) => {
+    p.strip = document.createElement("canvas");
+    p.strip.width = 256; p.strip.height = 1;
+    const ctx = p.strip.getContext("2d"), line = ctx.createImageData(256,1);
+    for (let i=0;i<256;i++) {
+      const color = p.sample(i/255).map(v => Math.round(255*clamp(v)));
+      line.data.set([...color,255],4*i);
+    }
+    table.set(line.data,row*1024);
+    ctx.putImageData(line,0,0);
   });
+  const paletteTex = gl ? { tex: makeTex(256,PALS.length) } : null;
+  if (gl) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,PALS.length,0,gl.RGBA,gl.UNSIGNED_BYTE,table);
+
   const hud = {
-    pal: +(RLStore.get("thermal-pal") || 0) % PALS.length, px: null, lo: null, hi: null, at: 0,
+    pal: Math.max(0,PALS.findIndex(p => p.name === saved)), px: null, lo: null, hi: null, at: 0,
     cv: null, cx: null,
     ensure() {
       if (this.cv) return;
@@ -419,7 +467,7 @@
     draw(time) {
       if (!this.cv || MODES[mode] !== "thermal") return;
       if (frame % 8 === 1 || this.lo === null) this.sample();
-      const x = this.cx, w = window.innerWidth, h = window.innerHeight, c = PALS[this.pal][1];
+      const x = this.cx, w = window.innerWidth, h = window.innerHeight, c = PALS[this.pal].accent;
       const temp = (v) => (17 + v * 22).toFixed(1) + " °c";
       x.clearRect(0, 0, w, h);
       x.strokeStyle = c; x.fillStyle = c; x.lineWidth = 1; x.font = `12px ${'ui-monospace, "Cascadia Mono", Consolas, monospace'}`;
@@ -438,30 +486,88 @@
       }
       // the scale bar, in the right gutter
       const bx = w - Math.max(28, w * 0.03), by = h * 0.25, bh = h * 0.5;
-      const g = x.createLinearGradient(0, by + bh, 0, by), stops = this.ramp();
-      stops.forEach((col, i) => Array.isArray(col) ? g.addColorStop(col[0], col[1]) : g.addColorStop(i / (stops.length - 1), col));
-      x.globalAlpha = 0.85; x.fillStyle = g; x.fillRect(bx, by, 8, bh); x.strokeRect(bx - 0.5, by - 0.5, 9, bh + 1);
+      x.save(); x.globalAlpha = 0.85; x.translate(bx,by+bh); x.rotate(-Math.PI/2);
+      x.imageSmoothingEnabled = false;
+      x.drawImage(PALS[this.pal].strip,0,0,bh,8); x.restore();
+      x.globalAlpha = 0.85; x.strokeRect(bx-0.5,by-0.5,9,bh+1);
       x.fillStyle = c; x.textAlign = "right";
       x.fillText(temp(1), bx - 6, by + 4); x.fillText(temp(0), bx - 6, by + bh + 4);
-      x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal][0] + " · click to change", 0, 0); x.restore();
+      x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal].name + " · click to change", 0, 0); x.restore();
       // a timestamp, as on a camera
       x.textAlign = "left"; x.globalAlpha = 0.6;
       x.fillText(`ir · ${new Date().toTimeString().slice(0, 8)} · emissivity ε 0.95`, Math.max(14, w * 0.02), h - 14);
       x.globalAlpha = 1;
     },
-    ramp() {
-      return [["#050014", "#520089", "#db0f47", "#ff8c05", "#fffac7"], ["#00051a", "#00408c", "#33d9f2", "#ffeb99"], ["#000", "#fff"], ["#000", "#3366ff", "#33ff66", "#ffee33", "#ff3311"],
-        ["#00050d", "#00476b", "#731a73", "#f2591f", "#fff299"], ["#000", "#730000", "#f24d00", "#ffcc26", "#fffff2"], ["#fff", "#000"],
-        ["#0d0803", "#472b14", "#8c6133", "#cca673", "#fff0d1"], ["#05001f", "#590da6", "#d91a73", "#ff991a", "#ffffbf"],
-        ["#050a17", "#12294a", "#4073a6", "#7bafd4", "#fff"], ["#020805", "#0a3d2e", "#1fbf8f", "#7a4fd6", "#f2d9ff"],
-        BANDS, [[0, "#000"], [0.9, "#bdbdbd"], [0.9, "#e61a0d"], [1, "#ffe633"]], [[0, "#000800"], [0.85, "#4ade5c"], [1, "#f0fff0"]], HELIX][this.pal];
-    },
   };
-  window.addEventListener("pointerdown", (e) => {
-    if (MODES[mode] !== "thermal" || e.target.closest("a,button,input,textarea,select,label,.panel,header,.scene-ctl")) return;
-    hud.pal = (hud.pal + 1) % PALS.length; RLStore.set("thermal-pal", hud.pal);
-    ACCENT.thermal = PALS[hud.pal][1]; syncBg();
-    if (!raf) still();
+  const palButton = document.createElement("button");
+  palButton.type = "button"; palButton.id = "thermal-toggle";
+  palButton.setAttribute("aria-haspopup","dialog");
+  palButton.setAttribute("aria-controls","thermal-menu");
+  palButton.setAttribute("aria-expanded","false");
+  const menu = document.createElement("dialog");
+  menu.id = "thermal-menu";
+  menu.setAttribute("aria-label","Thermal palettes");
+  menu.innerHTML = '<div class="tm-head">thermal / palettes<button type="button" aria-label="Close palettes">close ×</button></div><div class="tm-grid"></div>';
+  const grid = menu.lastElementChild;
+  const style = document.createElement("style");
+  style.textContent = `
+    #thermal-toggle,#thermal-menu,#thermal-menu button {font:13px var(--mono,monospace);color:#f2efe6;background:#0d0c11;border:1px solid #59555b;cursor:pointer}
+    #thermal-toggle {position:fixed;right:max(14px,3vw);bottom:max(46px,env(safe-area-inset-bottom));z-index:5;padding:9px 12px;display:flex;gap:9px;align-items:center}
+    #thermal-toggle canvas {width:34px;height:10px}
+    html:not([data-bg="thermal"]) #thermal-toggle {display:none}
+    #thermal-menu {cursor:default;padding:14px;width:min(440px,94vw);max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;margin:auto}
+    #thermal-menu::backdrop {background:#05040a70}
+    #thermal-menu .tm-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--hot)}
+    #thermal-menu .tm-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+    #thermal-menu button {padding:8px;text-align:left;border-color:#39363e}
+    #thermal-menu canvas {display:block;width:100%;height:9px;margin-top:6px;image-rendering:pixelated}
+    #thermal-menu button[aria-pressed=true] {border-color:var(--hot);background:#242229}
+    #thermal-menu button[aria-pressed=true]::before {content:"✓ ";color:var(--hot)}
+    #thermal-menu button:hover,#thermal-toggle:hover {border-color:#fff}
+    #thermal-menu button:focus-visible,#thermal-toggle:focus-visible {outline:2px solid #fff;outline-offset:1px}
+    @media print {#thermal-menu,#thermal-toggle {display:none!important}}
+  `;
+  document.head.append(style);
+  document.body.append(palButton,menu);
+  const chip = document.createElement("canvas");
+  chip.width = 256; chip.height = 1;
+  palButton.append(chip,"palettes");
+  function syncPalette() {
+    const p = PALS[hud.pal];
+    palButton.setAttribute("aria-label","Choose palette, current: "+p.name);
+    chip.getContext("2d").drawImage(p.strip,0,0);
+    Array.from(grid.children).forEach((b,i) => b.setAttribute("aria-pressed",String(i===hud.pal)));
+  }
+  function selectPalette(i) {
+    hud.pal = i;
+    RLStore.set("thermal-pal-name",PALS[i].name);
+    ACCENT.thermal = PALS[i].accent;
+    syncPalette(); syncBg();
+    if (!raf) display(4.2);
+  }
+  PALS.forEach((p,i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.append(p.name,p.strip);
+    b.onclick = () => { selectPalette(i); menu.close(); };
+    grid.appendChild(b);
+  });
+  syncPalette();
+  palButton.onclick = () => {
+    palButton.setAttribute("aria-expanded","true");
+    menu.showModal();
+    grid.children[hud.pal].focus();
+  };
+  menu.onclose = () => palButton.setAttribute("aria-expanded","false");
+  menu.querySelector("button").onclick = () => menu.close();
+  menu.onclick = e => {
+    if (e.target !== menu) return;
+    const r = menu.getBoundingClientRect();
+    if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) menu.close();
+  };
+  menu.addEventListener("keydown",e => e.stopPropagation());
+  window.addEventListener("pointerdown",e => {
+    if (menu.open || MODES[mode] !== "thermal" || e.target.closest("a,button,input,textarea,select,label,.panel,header,.scene-ctl")) return;
+    selectPalette((hud.pal+1)%PALS.length);
   });
 
   // a drag that starts on the background turns or paints a scene; it must never select page text on
@@ -523,6 +629,7 @@
     extras(want);
     document.documentElement.dataset.bg = MODES[mode];   // css keys off this (life skips the vibrance boost)
     canvas.style.display = showGL ? "" : "none";
+    if (!showGL && menu.open) menu.close();
     hud.show(MODES[mode] === "thermal" && showGL);
     sc.style.display = showGL ? "none" : "";
     lay = { w: window.innerWidth / uiScale(), iw: window.innerWidth, ih: window.innerHeight };
@@ -600,7 +707,7 @@
   // each scene may set .accent (the site's highlight color follows it) and .action, a small
   // control that lives bottom right, out of the header: { label(), run(), hold?, title }
   const bgBtn = document.getElementById("bg-toggle");
-  const ACCENT = { thermal: PALS[hud.pal][1] };
+  const ACCENT = { thermal: PALS[hud.pal].accent };
   const actBtn = document.createElement("button");
   actBtn.id = "scene-act"; actBtn.type = "button"; actBtn.hidden = true;
   document.body.appendChild(actBtn);

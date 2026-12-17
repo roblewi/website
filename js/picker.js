@@ -43,7 +43,7 @@
     const on = n === current(), fav = favs.includes(n);
     return `<li class="pk-tile${on ? " on" : ""}"><button type="button" class="pk-go" data-bg="${n}" aria-current="${on}">` +
       `<span class="pk-thumb"><img alt="" loading="lazy" decoding="async" width="160" height="100" data-src="img/bg/${n}.webp"></span>` +
-      `<span class="pk-name">${n}</span>${HINT[n] ? `<span class="pk-hint">${HINT[n]}</span>` : ""}</button>` +
+      `<span class="pk-name">${n}</span></button>` +
       `<button type="button" class="pk-fav" data-fav="${n}" aria-pressed="${fav}" title="${fav ? "unfavorite" : "favorite"}" aria-label="favorite ${n}">${fav ? "★" : "☆"}</button></li>`;
   }
   function render() {
