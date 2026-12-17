@@ -155,6 +155,7 @@
     uniform sampler2D uState;
     uniform vec2 uRes;
     uniform float uTime, uDim, uMode, uRow;
+    uniform vec2 uRange;
     uniform sampler2D uMap;
     vec3 thermal(float t){ return texture2D(uMap,vec2(clamp(t,0.0,1.0),uRow)).rgb; }
     float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
@@ -172,7 +173,8 @@
         float tear = step(0.975, hash(vec2(row, tick))) * (hash(vec2(row, tick + 1.0)) - 0.5) * 0.08;
         uv.x += tear;
         col = rgbAt(uv, 1.5 / uRes.x + abs(tear) * 0.2);
-        col = thermal(lum(col));
+        float heat = (lum(col) - uRange.x) / (uRange.y - uRange.x);
+        col = thermal(heat);
         col *= 0.88 + 0.12 * sin(gl_FragCoord.y * 3.14159);
       }
       col += (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.06;
@@ -329,7 +331,8 @@
     frame++;
   }
   function display(time) {
-    pass(progs.display, null, { uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uMap: paletteTex, uRow: (hud.pal + 0.5) / PALS.length });
+    hud.updateRange();
+    pass(progs.display, null, { uRange: hud.range, uState: A, uRes: [W, H], uTime: time, uDim: 0.62, uMode: (GL[MODES[mode]] || GL.thermal).u, uMap: paletteTex, uRow: (hud.pal + 0.5) / PALS.length });
     hud.draw(time);
   }
 
@@ -451,14 +454,38 @@ SOFTWARE.
       this.cx.setTransform(r, 0, 0, r, 0, 0); this.px = null;
     },
     show(on) { if (on) this.ensure(); if (this.cv) this.cv.style.display = on ? "" : "none"; },
+    bins: new Uint32Array(256),
+    range: [0, 1],
+    target: [0, 1],
+    lastFrame: -1,
+    updateRange() {
+      if (frame === this.lastFrame && this.px) return;
+      this.lastFrame = frame;
+      if (!this.px || frame % 8 === 1) this.sample();
+      // Ease between measurements without changing the underlying temperature.
+      for (let i = 0; i < 2; i++) this.range[i] += (this.target[i] - this.range[i]) * 0.12;
+    },
     sample() {                                   // read the state buffer: hottest, coldest, and under the pointer
       if (!this.px || this.px.length !== W * H * 4) this.px = new Uint8Array(W * H * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, this.px);
+      const first = !this.lo;
+      const bins = this.bins.fill(0);
       let lo = 1e9, hi = -1, li = 0, hiI = 0; const p = this.px;
       for (let i = 0; i < W * H; i += 3) {
         const v = p[i * 4] * 0.299 + p[i * 4 + 1] * 0.587 + p[i * 4 + 2] * 0.114;
+        bins[Math.round(v)]++;
         if (v < lo) { lo = v; li = i; } if (v > hi) { hi = v; hiI = i; }
       }
+      // Trim one percent from either tail using the existing HUD sample.
+      const tail = Math.ceil(Math.ceil(W * H / 3) * 0.01);
+      let low = 0, high = 255;
+      for (let n = 0; low < 255 && (n += bins[low]) < tail; low++) {}
+      for (let n = 0; high > 0 && (n += bins[high]) < tail; high--) {}
+      // Limit gain in flat frames so tiny differences don't fill the scale.
+      const span = Math.max(0.15, (high - low) / 255);
+      this.target[0] = Math.max(0, Math.min(1 - span, (low + high) / 510 - span / 2));
+      this.target[1] = this.target[0] + span;
+      if (first) this.range = this.target.slice();
       const at = (i) => ({ x: (i % W) / W, y: 1 - Math.floor(i / W) / H });
       this.lo = { ...at(li), v: lo / 255 }; this.hi = { ...at(hiI), v: hi / 255 };
       const mx = Math.min(W - 1, Math.max(0, (mouse[0] * W) | 0)), my = Math.min(H - 1, Math.max(0, (mouse[1] * H) | 0)), j = (my * W + mx) * 4;
@@ -466,7 +493,6 @@ SOFTWARE.
     },
     draw(time) {
       if (!this.cv || MODES[mode] !== "thermal") return;
-      if (frame % 8 === 1 || this.lo === null) this.sample();
       const x = this.cx, w = window.innerWidth, h = window.innerHeight, c = PALS[this.pal].accent;
       const temp = (v) => (17 + v * 22).toFixed(1) + " °c";
       x.clearRect(0, 0, w, h);
@@ -491,7 +517,7 @@ SOFTWARE.
       x.drawImage(PALS[this.pal].strip,0,0,bh,8); x.restore();
       x.globalAlpha = 0.85; x.strokeRect(bx-0.5,by-0.5,9,bh+1);
       x.fillStyle = c; x.textAlign = "right";
-      x.fillText(temp(1), bx - 6, by + 4); x.fillText(temp(0), bx - 6, by + bh + 4);
+      x.fillText(temp(this.range[1]), bx - 6, by + 4); x.fillText(temp(this.range[0]), bx - 6, by + bh + 4);
       x.save(); x.translate(bx + 22, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = "center"; x.fillText(PALS[this.pal].name + " · click to change", 0, 0); x.restore();
       // a timestamp, as on a camera
       x.textAlign = "left"; x.globalAlpha = 0.6;
