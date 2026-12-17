@@ -93,12 +93,13 @@ const CITIES = [
   const elev = (lat, lon, S) => R2D * Math.asin(Math.sin(lat * D2R) * Math.sin(S.lat * D2R) + Math.cos(lat * D2R) * Math.cos(S.lat * D2R) * Math.cos((lon - S.lon) * D2R));
   const fmtDeg = (v, p, n) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? p : n}`;
   // a click on the globe lands on sea, land, or ice (land above 64°), and each sounds like it. a few
-  // places answer differently; each is an achievement. [id, lat, lon, what it says]
+  // places answer differently with a line about the spot; only null island is an achievement.
+  // [id, lat, lon, what it says]
   const EGGS = [
     ["nemo", -48.88, -123.39, "point nemo: 2,688 km from the nearest land. no one is ever here"],
-    ["deep", 11.35, 142.2, "challenger deep: about 10,935 m straight down"],
+    ["deep", 11.37, 142.59, "challenger deep: about 10,935 m straight down"],
     ["summit", 27.99, 86.93, "everest: 8,849 m, the top of the world"],
-    ["salt", 31.5, 35.5, "the dead sea: about 430 m below sea level. you'd float"],
+    ["salt", 31.5, 35.5, "the dead sea: over 430 m below sea level, and still sinking. you'd float"],
     ["null", 0, 0, "null island: 0°, 0°. one weather buoy, and every bad geocode"],
   ];
 
@@ -346,7 +347,7 @@ const CITIES = [
       const kind = egg ? egg[0] : land ? (Math.abs(lat) > 64 ? "ice" : "land") : "sea";
       this.marks = (this.marks || []).filter((m) => this.lastT - m.t < 2).concat([{ lat, lon, kind: egg ? (egg[0] === "summit" ? "ice" : "sea") : kind, t: this.lastT || 0 }]);
       this.tapped = { kind, n: (this.tapped ? this.tapped.n : 0) + 1 };
-      if (egg) { this.note = { egg, t: this.lastT || 0 }; if (window.RLAch) RLAch.unlock(egg[0]); }
+      if (egg) { this.note = { egg, t: this.lastT || 0 }; if (egg[0] === "null" && window.RLAch) RLAch.unlock("null"); }
     },
     // ripples on water, a puff of dust on land or snow, where the globe was touched; and an egg's line
     drawMarks(t) {

@@ -21,16 +21,34 @@
     zugzwang: "having to move, when every move makes things worse", gloaming: "twilight; dusk", gelid: "icy; extremely cold",
     ossuary: "a place where bones are kept", liminal: "at a threshold; between one state and the next",
   };
-  // Typing on the board never triggers a network request.
+  // Typing on the board never sends what was typed anywhere.
   let fbuf = "", fTimer = 0, pend = 0;
   const onFlap = () => document.documentElement.dataset.bg === "flap" && window.RLScenes && RLScenes.flap && RLScenes.flap.say;
   const esc = (v) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // only a whole word that is on file goes on the board: flap's own list, the glossary, the rare words
+  // above, or one english word from data/words.txt (12dicts with slurs and obscenities taken out; see
+  // scripts/build-words.cjs). the list is fetched whole, once, the first time someone types on flap
+  const onFile = (w) => !!((window.RLGloss && RLGloss.get(w)) || WORDS[w]);
+  let dict = null;
+  const loadDict = () => dict || (dict = fetch("/data/words.txt").then((r) => (r.ok ? r.text() : "")).catch(() => "")
+    .then((t) => new Set(t.split("\n"))));
+  // what a dictionary word means, for the hover tip: data/defs/<first letter>.json (wordnet; see
+  // scripts/build-defs.cjs), fetched once per letter when a word starting with it goes on the board
+  const defs = new Map(), shards = {};
+  const define = (w) => (shards[w[0]] = shards[w[0]] || fetch("/data/defs/" + w[0] + ".json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+    .then((o) => { if (o[w]) defs.set(w, o[w]); });
+  const allowed = (w) => onFile(w) ? Promise.resolve(true) : !/^[a-z][a-z'-]*[a-z]$/.test(w) ? Promise.resolve(false) : loadDict().then((D) => D.has(w));
   function commit() {
     const w = fbuf.trim().toLowerCase().replace(/\s+/g, " "); fbuf = "";
-    if (w.length < 2 || !onFlap()) return;
-    RLScenes.flap.say(w);
-    const own = (window.RLGloss && RLGloss.get(w)) || WORDS[w];
-    if (own) { toast(/^[а-яё]/.test(w) ? own : `<i>${esc(w)}</i> · ${own}`, 7000); if (window.RLAch) RLAch.word(w); return; }
+    if (w.length < 2 || !onFlap()) return Promise.resolve(false);
+    return allowed(w).then((ok) => {
+      if (!ok || !onFlap()) return false;
+      RLScenes.flap.say(w);
+      if (!onFile(w) && /^[a-z]/.test(w)) define(w);
+      const own = (window.RLGloss && RLGloss.get(w)) || WORDS[w];
+      if (own) { toast(/^[а-яё]/.test(w) ? own : `<i>${esc(w)}</i> · ${own}`, 7000); if (window.RLAch) RLAch.word(w); }
+      return true;
+    });
   }
   // "?" lists the keys; on a phone it says what to tap instead
   const touchy = matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -57,7 +75,7 @@
     const now = performance.now(); if (now - lastKey > 1500) buf = ""; lastKey = now;
     if (onFlap() && /[\p{L}'’ -]/u.test(e.key)) {
       // on flap, typing writes on the board. b and m still work as shortcuts when pressed on their own
-      e.stopImmediatePropagation();
+      e.stopImmediatePropagation(); loadDict();
       clearTimeout(pend);
       const k = e.key.toLowerCase();
       if (!fbuf && (k === "b" || k === "m") && !e.repeat) {
@@ -101,7 +119,7 @@
     if (!S || !S.hit) return null;
     const K = window.RLK || 1, k = S.hit(x / K, y / K); if (!k) return null;   // scenes lay out in logical px (innerWidth / RLK)
     if (typeof k === "object") return { key: k.text, html: k.text, kind: "shape" };
-    const g = window.RLGloss && RLGloss.get(k); if (!g) return null;
+    const g = (window.RLGloss && RLGloss.get(k)) || defs.get(k); if (!g) return null;
     const tex = RLGloss.isTex(k);
     return { key: k, html: tex || /^[а-яё]/.test(g) ? g : `<i>${k}</i> · ${g}`, kind: tex ? "tex" : /[^\x00-\x7f]/.test(k) ? "foreign" : "word" };
   }
@@ -148,10 +166,14 @@
       else toast(`bg: ${m} · <small>already here</small>`, 1800);
       return true;
     }
-    if (onFlap()) { clearTimeout(fTimer); clearTimeout(pend); fbuf = w; commit(); return false; }   // keep the box open for more words
+    if (onFlap()) {                                    // keep the box open for more words
+      clearTimeout(fTimer); clearTimeout(pend); fbuf = w;
+      commit().then((ok) => { if (!ok) toast(`<small>flap only writes words in its dictionary</small>`, 3000); });
+      return false;
+    }
     const g = (window.RLGloss && RLGloss.get(w)) || WORDS[w];
     if (g) { toast(/[а-яё]/.test(w) ? g : `<i>${esc(w)}</i> · ${g}`, 7000); if (window.RLAch) RLAch.word(w); return true; }
-    toast(`<i>${esc(w)}</i> · <small>not a background, or a word on file. on flap, any word goes.</small>`, 5000);
+    toast(`<i>${esc(w)}</i> · <small>not a background, or a word on file.</small>`, 5000);
     return false;
   }
   box.addEventListener("submit", (e) => { e.preventDefault(); const done = sayText(field.value); field.value = ""; if (done) closeBox(); });

@@ -63,4 +63,6 @@ $env:SIM_ROOT = (Get-Location).Path
 - city data from [GeoNames](https://www.geonames.org/) via `all-the-cities`, filtered to places with at least 10,000 people ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 - coastlines from [Natural Earth](https://www.naturalearthdata.com/) (public domain)
 - crucible fonts: IBM Plex Mono and Newsreader (SIL Open Font License 1.1)
+- english word list for flap (`data/words.txt`) from [12dicts](http://wordlist.aspell.net/12dicts/) by Alan Beale (public domain), with words removed using the [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- definitions for those words (`data/defs/`) from [WordNet 3.1](https://wordnet.princeton.edu/), Princeton University (WordNet license, in `data/defs/LICENSE`)
 - glyph outlines from DejaVu and Noto (see `scripts/build-glyphs.cjs`)

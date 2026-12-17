@@ -25,12 +25,23 @@
   const CORAL = "rgba(255,120,90,0.95)", CREAM = "rgba(242,239,230,0.85)", DIM = "rgba(185,179,166,0.75)";
   const REST = 7;                                   // seconds a finished method holds before the next
   const fmt = (n) => n.toLocaleString("en-US");
+  const wrap = (x, text, width) => {               // words into lines that fit width, in x's current font
+    const out = []; let line = "";
+    for (const w of text.split(" ")) { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > width) { out.push(line); line = w; } else line = t; }
+    if (line) out.push(line);
+    return out;
+  };
   const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
 
   // ---------- needles ----------
   const FALL = 0.45, MAXN = 2500;
   const needles = {
     get name() { return this.noodles ? "buffon's noodles" : "buffon's needles"; },
+    get why() {
+      return this.noodles
+        ? "bend the needle into any curve of length l. each small piece still crosses as often as a short straight needle would, and averages add, so the count is still 2l / πd."
+        : "a needle of length l dropped on boards d apart crosses a seam with chance 2l / πd, so the share that cross gives an estimate of π.";
+    },
     noodles: false,
     init(S) {
       this.d = Math.max(44, Math.min(S.w, S.h) / 9); this.l = this.d * (this.noodles ? 1.6 : 0.8);
@@ -124,6 +135,7 @@
   const STEP = 2.6, KMAX = 7;
   const polygons = {
     name: "archimedes' polygons",
+    why: "a circle's perimeter sits between the perimeters of polygons drawn inside and outside it. doubling the sides squeezes π between the two.",
     init(S) {
       // archimedes' doubling: P = outside half-perimeter, p = inside, on a circle of radius 1
       this.vals = [[6, 2 * Math.sqrt(3), 3]];
@@ -188,6 +200,7 @@
   // ---------- blocks ----------
   const blocks = {
     name: "colliding blocks",
+    why: "rescale the two speeds and energy keeps them on a circle. each collision turns them by the same small angle, and the number of turns before the blocks stop meeting is about π divided by that angle.",
     init() { this.k = 1; this.start(); },
     start() {
       // event-driven, exact: small block (mass 1, width 1) at a, big block (mass 100^k) at b; wall at 0
@@ -255,6 +268,7 @@
   const CMAX = 1e6, CN = 160000, CSIZES = [36, 30, 24, 18, 12];
   const coprime = {
     name: "coprime pairs",
+    why: "two random whole numbers both divide by a prime p with chance 1/p². they share no prime at all with chance (1 − 1/4)(1 − 1/9)(1 − 1/25)…, which comes to 6/π².",
     init(S) {
       const F = S.F, side = Math.min(F.w, F.h - 10);
       this.g = CSIZES.find((g) => side / g >= 6) || 12; this.c = Math.floor(side / this.g);
@@ -294,6 +308,7 @@
   const ROLL = 5, ZOOM = 1.6, ROWS = 5;
   const wheel = {
     name: "a rolling wheel",
+    why: "a wheel one unit across has a circumference of π, so one full turn rolls it exactly π along the ground.",
     init() { this.t0 = undefined; this.s = 0; this.z = 0; this.done = false; },
     step(S, t) {
       if (this.t0 === undefined || t < this.t0) this.t0 = t;
@@ -351,6 +366,7 @@
   const asDec = (v) => { const t = v.toString(); return t[0] + "." + t.slice(1); };
   const agm = {
     name: "the agm",
+    why: "replace two numbers by their average and their geometric mean, again and again. they meet almost at once, and the gauss–legendre formula turns the meeting into π, doubling the correct digits each step.",
     init() {
       let a = ONE, b = isqrt(ONE * ONE / 2n), t = ONE / 4n, p = 1n;
       const ref = piRef(); this.rows = [];
@@ -397,6 +413,7 @@
   const LMAX = 20000, LTIME = 16;
   const lattice = {
     name: "circle lattice",
+    why: "each whole-number point inside the circle owns the unit square around it, so the count of points is close to the area, π r².",
     init(S) {
       const F = S.F; this.side = Math.min(F.w, F.h - 10); this.rv = Math.max(6, Math.floor((this.side / 2.2 - 1) / 2));
       this.r = 0; this.N = 0; this.hist = []; this.t0 = undefined; this.done = false;
@@ -446,7 +463,7 @@
       const { w, h } = this, G = window.RLGutter ? window.RLGutter(w) : 0, wide = G >= 190 && !document.documentElement.classList.contains("exploring");
       this.fs = Math.max(11, Math.min(14, h * 0.016));
       this.bw = wide ? G - 30 : Math.min(w - 28, 330);
-      this.F = wide ? { x: w - G + 16, y: 76, w: G - 32, h: h - 76 - 24 } : { x: 14, y: 64, w: w - 28, h: h - 64 - this.fs * 11 };
+      this.F = wide ? { x: w - G + 16, y: 76, w: G - 32, h: h - 76 - 24 } : { x: 14, y: 64, w: w - 28, h: h - 64 - this.fs * 17 };
     },
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h; this.layout();
@@ -464,12 +481,17 @@
       if (M === needles) M.draw(this, t, 1 - out);
       else { x.globalAlpha = 1 - out; M.draw(this, t); x.globalAlpha = 1; }
       // readout bottom left
-      const R = M.readout(), lx = 14, bw = this.bw, bh = fs * (R.hist ? 10.2 : 7.6), by = h - bh - 8;
+      x.font = `${fs * 0.85}px ${MONO}`;
+      const why = wrap(x, M.why || "", this.bw), wl = fs * 1.2;
+      const R = M.readout(), lx = 14, bw = this.bw, bh = fs * (R.hist ? 10.2 : 7.6) + (why.length ? why.length * wl + fs * 0.6 : 0), by = h - bh - 8;
       x.fillStyle = "rgba(11,8,6,0.88)"; x.fillRect(lx - 10, by, bw + 20, bh + 8);
+      this.box = [lx - 10, by, bw + 20, bh + 8];         // a click here steps to the next method
       x.textAlign = "left"; x.textBaseline = "alphabetic";
       x.font = `${fs}px ${MONO}`; x.fillStyle = CREAM; x.fillText(`${M.name}  ${this.m + 1}/${METHODS.length}`, lx, by + fs * 1.5);
       x.fillStyle = DIM; R.lines.forEach((s, i) => x.fillText(s, lx, by + fs * (3 + 1.4 * i)));
       x.fillStyle = CORAL; x.font = `${Math.round(fs * 1.6)}px ${MONO}`; x.fillText(R.big, lx, by + fs * 7);
+      x.font = `${fs * 0.85}px ${MONO}`; x.fillStyle = DIM;   // why it works, under everything else
+      why.forEach((s, i) => x.fillText(s, lx, by + bh - (why.length - 1 - i) * wl - fs * 0.4));
       if (R.hist) {
         const sy = by + fs * 7.6, sh = fs * 2.4, H = R.hist.slice(-200);
         const yOf = (v) => sy + sh / 2 - Math.max(-1, Math.min(1, (v - Math.PI) / 0.3)) * sh / 2;
@@ -506,6 +528,10 @@
     // leaving pi: let go of the needles' full-screen layer (begin() makes a new one)
     stop() { needles.layer = needles.lx = null; },
     // on the needles the button bends them into noodles and back; everywhere else it skips ahead
+    step(d) {                                          // the readout and the arrow keys walk through the methods
+      this.begin((this.m + d + METHODS.length) % METHODS.length);
+      if (document.documentElement.classList.contains("still")) this.still();
+    },
     action: {
       label: () => (scene.cur === needles ? (needles.noodles ? "needles" : "noodles") : `next: ${METHODS[(scene.m + 1) % METHODS.length].name.split(" ").pop()}`),
       title: "seven ways to find π",
@@ -521,8 +547,17 @@
 
   window.addEventListener("pointerdown", (e) => {
     const r = document.documentElement;
-    if (r.dataset.bg !== NAME || r.classList.contains("still") || scene.cur !== needles || e.target.closest("a,button,input,textarea,select,label,.panel,header")) return;
-    scene.taps.push([RLX(e), RLY(e)]);
+    if (r.dataset.bg !== NAME || !e.target.closest || e.target.closest("a,button,input,textarea,select,label,.panel,header")) return;
+    const px = RLX(e), py = RLY(e), B = scene.box;
+    if (B && px >= B[0] && px <= B[0] + B[2] && py >= B[1] && py <= B[1] + B[3]) { scene.step(e.shiftKey ? -1 : 1); return; }
+    if (r.classList.contains("still") || scene.cur !== needles) return;
+    scene.taps.push([px, py]);
+  });
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (document.documentElement.dataset.bg !== NAME || e.ctrlKey || e.metaKey || e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) || document.querySelector("#picker:not([hidden])")) return;
+    scene.step(e.key === "ArrowRight" ? 1 : -1);
   });
   window.RLScenes[NAME] = scene;
 })();

@@ -33,7 +33,7 @@
     { name: "dragon", group: "math", hint: "curves that grow by copying themselves", files: ["/js/scenes/dragon.js?v=6"] },
     { name: "ulam", group: "math", hint: "primes on a spiral", files: ["/js/scenes/ulam.js?v=3"] },
     // chance
-    { name: "pi", group: "chance", hint: "seven ways to find π: needles, polygons, colliding blocks, coprime pairs, a rolling wheel, the agm, and lattice points", files: ["/js/scenes/pi.js?v=11"] },
+    { name: "pi", group: "chance", hint: "seven ways to find π: needles, polygons, colliding blocks, coprime pairs, a rolling wheel, the agm, and lattice points", files: ["/js/scenes/pi.js?v=13"] },
     { name: "galton", group: "chance", hint: "a quincunx" },
     { name: "shuffle", group: "chance", hint: "how many riffles mix a deck", files: ["/js/scenes/shuffle.js?v=4"] },
     { name: "ruin", group: "chance", hint: "sixty gamblers on red", files: ["/js/scenes/ruin.js?v=3"] },
@@ -45,7 +45,7 @@
     { name: "strata", group: "fields", hint: "gases settling by weight", files: ["/js/scenes/strata.js?v=7"] },
     { name: "life", group: "fields", hint: "conway's game of life" },
     { name: "thermal", group: "fields", hint: "a thermal camera on a smeared signal" },
-    { name: "earth", group: "fields", hint: "the earth right now, lit by the sun, with cities visitors have added", files: ["/js/scenes/earth.js?v=14"] },
+    { name: "earth", group: "fields", hint: "the earth right now, lit by the sun, with cities visitors have added", files: ["/js/scenes/earth.js?v=15"] },
     // previews: only by ?bg= link, never in the picker or the b key
     { name: "palimpsest", group: "words", hint: "earlier drafts under the text", preview: true, files: ["/js/scenes/palimpsest.js?v=3"] },
     { name: "palimpsest-a", group: "words", hint: "a study for palimpsest", preview: true, files: ["/js/scenes/palimpsest-studies.js?v=2"] },

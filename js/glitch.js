@@ -10,7 +10,7 @@
  *      frames this becomes a real (not faked) pixel sort that melts downwards.
  *   3. display: thermal (ironbow palette, line tearing).
  * The "bg:" button cycles these plus the 2D scenes in scenes.js and js/scenes/
- * (flap is the default); the choice is kept in localStorage ("glitch-bg").
+ * (attractor is the default); the choice is kept in localStorage ("glitch-bg").
  * Keys: b / shift+b cycle it, m toggles motion. Thermal also draws a camera
  * readout on a 2D overlay; clicking the background changes its palette.
  *
@@ -84,7 +84,7 @@
   }
   window.RLEnsureScene = ensure;
   if (askedBg && MODES.includes(askedBg)) RLStore.set("glitch-bg", askedBg);
-  let mode = Math.max(0, MODES.indexOf(RLStore.get("glitch-bg") || "flap"));
+  let mode = Math.max(0, MODES.indexOf(RLStore.get("glitch-bg") || "attractor"));
   const isGL = () => !!GL[MODES[mode]];
 
   // without WebGL only thermal is lost: the 2D scenes carry on. with neither, css shows a gradient
@@ -716,7 +716,9 @@ SOFTWARE.
   let raf = 0, last = 0, t0 = performance.now();
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (now - last < 1000 / 30) return;                         // 30 fps cap
+    // 30 fps cap. the slack matters: two refreshes apart is a hair under 33.3 ms, and without it a
+    // 60 Hz screen skipped every third frame (33, 50, 33, 50 ms) and a 120 Hz one ran 33, 42, 33, 42
+    if (now - last < 1000 / 30 - 4) return;
     last = now;
     const time = (now - t0) / 1000;
     if (isGL()) { step(time); display(time); } else scene().frame(time);

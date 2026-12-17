@@ -397,6 +397,9 @@
       for (let i = 0; i < 40; i++) this.run(t, 1 / 30, false);
       for (let i = 0; i < 24; i++) this.run(t, 1 / 30, true);
       this.expose(t, 0); this.tone(t);
+      // frame() restarts its clock at 0, so move the still's times onto that clock: otherwise a page
+      // opened in a background tab (still first, frames later) holds an attractor "born" at t = 984 forever
+      for (const S of this.slots) if (S.L) { S.L.born -= t; if (S.L.dying !== null) S.L.dying -= t; }
     },
   };
 
