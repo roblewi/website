@@ -49,7 +49,7 @@
 
   <section class="panel">
     <h2>two canvases</h2>
-    <p>behind the panels are two full-screen canvases. one is webgl and runs <i>thermal</i>, the only background that needs the gpu for its effect: a datamosh pass (16-pixel blocks keep the last frame shifted by their own motion vector, as a codec does between keyframes), a real pixel sort (one odd-even compare-and-swap step per frame on bright runs of a column, so the streaks melt downward over time), and an ironbow thermal palette. it works on a buffer about a third of screen resolution. the other canvas is 2d and draws every other background.</p>
+    <p>behind the panels are two full-screen canvases. one is webgl and runs <i>thermal</i>, the only background that needs the gpu for its effect: a datamosh pass (16-pixel blocks keep the last frame shifted by their own motion vector, as a codec does between keyframes), a real pixel sort (one odd-even compare-and-swap step per frame on bright runs of a column, so the streaks melt downward over time), and an ironbow thermal palette. it works on a buffer a third of the window's width (half on a phone), never more than 640 pixels across. the other canvas is 2d and draws every other background.</p>
     <p>a background is one object: <code>setup(ctx, w, h)</code>, <code>frame(t)</code>, <code>still()</code>, and optionally <code>resize</code>, <code>stop</code>, an accent color, and one control for the corner. one loop in <a href="https://github.com/roblewi/website/blob/main/js/glitch.js" target="_blank" rel="noopener noreferrer"><code>js/glitch.js</code></a> calls whichever is showing, capped at 30 frames a second and stopped while the tab is hidden. the site's highlight color follows the background's accent.</p>
     <p>if webgl isn't available, only thermal is lost: the 2d backgrounds carry on. if neither canvas works, a css gradient shows instead. with reduced motion asked for (by the system setting or the motion button), each background draws one still frame.</p>
     <p>scenes lay out on a logical canvas of the window's width divided by the page's font scale, at up to twice the device pixel ratio, so lines stay sharp and text keeps pace on large screens. a browser zoom or a phone's toolbar sliding away doesn't restart anything; a real resize calls the scene's <code>resize</code> if it has one, so a run in progress keeps going.</p>
@@ -78,6 +78,12 @@
   </section>
 
   <section class="panel">
+    <h2>sound</h2>
+    <p>there are no audio files. everything is made live with the web audio api in <a href="https://github.com/roblewi/website/blob/main/js/sound.js" target="_blank" rel="noopener noreferrer"><code>js/sound.js</code></a>. each background has a voice that watches its scene's state from one frame to the next and plays what happens there: the clatter of the flap board, the knight's tour as a melody, the attractor's period doubling, a fourier shape heard as its own harmonics. a couple of scenes (tonnetz, pendulums) know their sound best and play it themselves through the same kit.</p>
+    <p>sound starts off on every page load, since browsers block audio until a click anyway. each voice plays into its own bus, which fades out and is torn down when the background changes. nothing plays while motion is off or the tab is hidden.</p>
+  </section>
+
+  <section class="panel">
     <h2>loading backgrounds</h2>
     <p><a href="https://github.com/roblewi/website/blob/main/js/scenes/registry.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/registry.js</code></a> lists every background with its picker group, a one-line hint, and the files it needs. a page loads a few shared scripts; a background's own files are fetched the first time it's shown and never before. the picker shows small webp thumbnails, so opening it loads no scene code. switching fast skips any background that's no longer wanted when its files arrive, and a failed download falls back to flap and can be tried again later. <code>?bg=name</code> links open a page on a given background.</p>
     <p>a background being left gives up what it holds: its pending redraws are cancelled and its <code>stop()</code> runs.</p>
@@ -85,7 +91,13 @@
 
   <section class="panel">
     <h2>achievements</h2>
-    <p>there are 55 things to find. the list lives in one file, <a href="https://github.com/roblewi/website/blob/main/js/ach.js" target="_blank" rel="noopener noreferrer"><code>js/ach.js</code></a>; any script that notices one calls <code>RLAch.unlock(id)</code>. progress is kept in the browser's local storage and nothing leaves it. saved data that is missing, blocked, or malformed is read as a fresh start rather than an error. on <a href="/achievements">the achievements page</a> the script runs in the head, so the list is built before the first paint and nothing shifts as it fills in. on phones, hints that say "hover" or "type" become "tap" or "hold".</p>
+    <p>there are 54 things to find. the list lives in one file, <a href="https://github.com/roblewi/website/blob/main/js/ach.js" target="_blank" rel="noopener noreferrer"><code>js/ach.js</code></a>; any script that notices one calls <code>RLAch.unlock(id)</code>. progress is kept in the browser's local storage and nothing leaves it. saved data that is missing, blocked, or malformed is read as a fresh start rather than an error. on <a href="/achievements">the achievements page</a> the script runs in the head, so the list is built before the first paint and nothing shifts as it fills in. on phones, hints that say "hover" or "type" become "tap" or "hold".</p>
+  </section>
+
+  <section class="panel">
+    <h2>the visitor map and the counts</h2>
+    <p>the cities on the home background and the page counts go to one cloudflare worker (<a href="https://github.com/roblewi/website/tree/main/worker" target="_blank" rel="noopener noreferrer"><code>worker/</code></a>) that keeps everything in a durable object with sqlite storage. a city is added by its geonames id from a list of places with 10,000 or more people, so the name and coordinates come from that list and not from the request. the optional name is limited to 24 letters, digits, and spaces, with a word filter. one address can add 3 cities an hour and 6 a day, which the worker tracks only as a salted daily hash.</p>
+    <p>the counts are cookieless. each page load sends one beacon. the worker hashes the address and browser with a salt that is thrown away every day, which is enough to tell a page view from a new visitor within a day and nothing after. it keeps daily totals per page, plus the country and a handful of known referring sites. browsers that send global privacy control or do not track aren't counted, and <code>?notrack</code> turns it off in that browser. <a href="/privacy">the privacy page</a> has the short version.</p>
   </section>
 
   <section class="panel">
@@ -93,7 +105,7 @@
     <ul class="plain">
       <li>one loop for every background, capped at 30 fps and stopped while the tab is hidden.</li>
       <li>scene code is fetched on demand, so a page downloads only the background it draws.</li>
-      <li>thermal runs at about a third of screen resolution in a low-power webgl context.</li>
+      <li>thermal runs at a third of the window's width, at most 640 pixels across, in a low-power webgl context.</li>
       <li>penrose caches each level of the tiling as paths and rebuilds them only when the view moves past them, instead of walking every tile each frame.</li>
       <li>system fonts. the visitor map and page counts use a cloudflare worker.</li>
     </ul>

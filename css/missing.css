@@ -1,0 +1,67 @@
+.missing:has(#lost:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 2rem;
+}
+.missing h1.glitch { font-size: clamp(2.6rem, 6vw, 5rem); line-height: .98; }
+#lost {
+  --mint: #70ebd3;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 27rem;
+  justify-self: center;
+  color: var(--dim);
+  font: bold .875rem/1.4 var(--mono);
+}
+.lost-top, .lost-controls { display: flex; justify-content: space-between; align-items: center; gap: 1cqw; }
+#code, #clue a { color: var(--mint); }
+#tiles {
+  margin-top: .6rem;
+  display: grid;
+  grid-template: repeat(5,1fr) / repeat(6,1fr);
+  aspect-ratio: 6/5;
+  background: #0d1015;
+  border: 1px solid #44444c;
+  touch-action: none;
+}
+#tiles:focus-visible { outline: 2px dashed var(--mint); }
+#tiles span {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle,#444750 1px,transparent 1.5px);
+  font-size: 4cqw;
+  user-select: none;
+}
+#tiles .word {
+  margin: 1cqw;
+  background: var(--ink);
+  color: #101016;
+  box-shadow: 0 .85cqw #8d887f;
+  border-radius: .8cqw;
+}
+#tiles .neg { background: #ff9882; box-shadow: 0 .85cqw #934636; }
+#tiles .solved { background: var(--mint); box-shadow: 0 .85cqw #287464; }
+#tiles .cursor {
+  background: var(--mint);
+  color: #081714;
+  margin: 2cqw;
+  font-size: 6cqw;
+  box-shadow: 0 0 5cqw #70ebd338;
+}
+#clue { color: var(--ink); font-size: min(3.95cqw, .94rem); margin: .9rem 0; }
+.lost-controls button {
+  flex: 1; padding: 0; min-height: 44px; border: 1px solid #504b55;
+  background: #141318; color: var(--ink); font: inherit; cursor: pointer;
+  touch-action: manipulation;
+}
+.lost-controls button:nth-child(-n+4) { font-size: 1.2rem; }
+.lost-controls button:nth-child(n+5) { flex: 1.35; }
+.lost-controls button:enabled:is(:hover,:active) { color: var(--mint); border-color: currentColor; }
+.lost-controls button:disabled { opacity: .55; cursor: default; }
+@media(max-width: 800px) {
+  .missing:has(#lost:not([hidden])) { grid-template-columns: 100%; gap: 1.4rem; padding: 1rem; }
+  .missing h1.glitch { font-size: 2.25rem; margin: 0; }
+  .missing .lede, .missing .cta-row { margin: .75rem 0 0; }
+  html[data-page="404"] main { padding-top: 1rem; }
+}

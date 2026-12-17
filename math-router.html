@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-page="math-router">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>math router · robert lewison</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="routing math problems between a cheap model and an expensive one, and a toy model of why unnecessary calls to the expensive model cost so much.">
+  <link rel="canonical" href="https://roblewi.com/math-router">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="math router · robert lewison">
+  <meta property="og:description" content="routing math problems between a cheap model and an expensive one, and a toy model of why unnecessary calls to the expensive model cost so much.">
+  <meta property="og:url" content="https://roblewi.com/math-router">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+  <link rel="stylesheet" href="css/lab.css?v=2">
+</head>
+<body data-glitch="route|cost|auc">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]" aria-current="page">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main" class="pp">
+
+  <!-- draft: not linked from the nav, the projects page, or the sitemap yet (noindex until then). -->
+  <article class="panel pp-hero" style="margin-top:1rem">
+    <p class="pp-kicker"><a href="/projects">projects</a> / machine learning</p>
+    <h1 class="glitch" data-text="math router">math router</h1>
+    <p class="pp-meta">unc comp 562 · team of four · spring 2025 · python, scikit-learn, sympy, openai api</p>
+    <p class="lede">how much accuracy do you give up if you send some math problems to a cheaper model? a router reads a problem, predicts which models would get it right, and sends it to the cheapest of those. the savings depend on how often that prediction is wrong, and in which direction.</p>
+  </article>
+
+  <section class="panel">
+    <h2>what we built</h2>
+    <ul class="plain">
+      <li>we labeled roughly 14,000 math problems with the cheapest model that solves each one, checking answers with sympy and an llm grader.</li>
+      <li>we trained a neural network on problem embeddings to predict which model to use for a new problem.</li>
+      <li>we modeled inference costs, and found that unnecessary calls to the most expensive model erased most of the savings.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="tradeoff">
+    <h2>why the mistakes aren't equal</h2>
+    <p>a router can be wrong in two ways. it can send a problem to the cheap model when only the expensive one would solve it, which costs accuracy. or it can send a problem to the expensive model when the cheap one would have solved it, which costs money. every one of those unnecessary calls is paid at the full expensive price, and when the price gap is large, each one cancels out the savings from many problems routed correctly.</p>
+    <p>below is a toy version with two models and made-up numbers, not our data. the classifier's score is normal with mean d for problems the cheap model solves and mean 0 for the rest, so its auc is Φ(d/√2). problems scoring above a threshold go to the cheap model. sliding the threshold traces out the whole tradeoff between cost and accuracy.</p>
+    <p class="lab-math">cost = [e·p₁ + (1 − e)·p₀] / r + e·(1 − p₁) + (1 − e)·(1 − p₀),&nbsp;&nbsp; accuracy = e + (a − e)·(1 − p₀)</p>
+    <p class="lab-note">e is the share the cheap model solves, a the share the expensive model solves (including all of the cheap model's), r the price ratio, and p₁, p₀ the chances that a problem goes to the cheap model when the cheap model would solve it and when it wouldn't. cost is a share of what it would take to send everything to the expensive model.</p>
+    <div class="lab-sliders">
+      <label for="m-r">price ratio, r</label><input type="range" id="m-r" min="0" max="100" step="1" value="62"><span class="v" id="m-r-v"></span>
+      <label for="m-e">cheap model solves, e</label><input type="range" id="m-e" min="5" max="95" step="1" value="60"><span class="v" id="m-e-v"></span>
+      <label for="m-a">expensive model solves, a</label><input type="range" id="m-a" min="5" max="100" step="1" value="85"><span class="v" id="m-a-v"></span>
+      <label for="m-auc">classifier auc</label><input type="range" id="m-auc" min="500" max="995" step="5" value="800"><span class="v" id="m-auc-v"></span>
+      <label for="m-t">threshold</label><input type="range" id="m-t" min="0" max="1000" step="1" value="500"><span class="v" id="m-t-v"></span>
+    </div>
+    <figure class="lab-fig">
+      <canvas role="img" aria-label="accuracy against cost for every threshold, with the always-cheap, always-expensive, and perfect-router points"></canvas>
+      <ul class="lab-key"><li style="--k:#d4882f">every threshold</li><li style="--k:#f2efe6">this threshold</li><li style="--k:#5c9bd6">always cheap, always expensive</li><li style="--k:#57d39a">a perfect router</li></ul>
+    </figure>
+    <p class="lab-out m-out" aria-live="polite"></p>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=10"></script>
+  <script src="js/glitch.js?v=44"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=10"></script>
+  <script src="js/ach.js?v=25"></script>
+  <script src="js/sound.js?v=10"></script>
+  <script src="js/lab/prob.js?v=2"></script>
+  <script src="js/lab/chart.js?v=2"></script>
+  <script src="js/lab/router.js?v=2"></script>
+  <script src="js/lab/router-page.js?v=2"></script>
+  <script src="/js/stats.js?v=3" defer></script>
+</body>
+</html>

@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="theme-color" content="#07060a">
   <link rel="stylesheet" href="/css/style.css?v=51">
+  <link rel="stylesheet" href="/css/missing.css">
 </head>
 <body data-glitch="404|нет|lost">
   <a class="skip" href="#main">skip to content</a>
@@ -27,12 +28,27 @@
   </header>
   <main id="main">
 
-  <section class="panel" style="margin-top:1rem">
+  <section class="panel missing">
+    <div>
     <h1 class="glitch" data-text="nothing to see here">nothing to see here</h1>
     <p class="lede">this page doesn't exist. congratulations on finding it.</p>
     <div class="cta-row">
       <a class="cta" href="/">home</a>
       <a class="cta" href="/projects">projects</a>
+    </div>
+    </div>
+    <div id="lost" hidden role="group" aria-label="404 word puzzle">
+      <div class="lost-top"><strong id="code">404 / not found</strong><span id="moves">0 moves</span></div>
+      <div id="tiles" tabindex="0" role="group" aria-label="Move with arrow keys or WASD" aria-describedby="clue"></div>
+      <p id="clue" aria-live="polite">push the words. make “page is found”.</p>
+      <div class="lost-controls">
+        <button data-step="left" aria-label="Move left">←</button>
+        <button data-step="up" aria-label="Move up">↑</button>
+        <button data-step="down" aria-label="Move down">↓</button>
+        <button data-step="right" aria-label="Move right">→</button>
+        <button data-step="undo">undo</button>
+        <button data-step="reset">reset</button>
+      </div>
     </div>
   </section>
 
@@ -52,5 +68,6 @@
   <script src="/js/ach.js?v=25"></script>
   <script src="/js/sound.js?v=10"></script>
   <script src="/js/stats.js?v=3" defer></script>
+  <script src="/js/missing.js"></script>
 </body>
 </html>

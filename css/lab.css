@@ -1,0 +1,39 @@
+/* the lab pages (/probability, /math-router): controls and charts. loaded only there. */
+.lab-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin: .9rem 0; font-size: .85rem; }
+.lab-ctl fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.lab-ctl legend { float: left; color: var(--dim); margin-right: .8rem; padding: 0; }
+.lab-ctl label { display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; }
+.lab-ctl input[type=radio], .lab-ctl input[type=checkbox] { accent-color: var(--hot); margin: 0; }
+.lab-ctl input[type=range] { width: 10rem; accent-color: var(--hot); }
+.lab-ctl output, .lab-ctl .v { color: var(--ink); min-width: 4.2rem; font-variant-numeric: tabular-nums; }
+.lab-sliders { display: grid; grid-template-columns: max-content minmax(6rem, 14rem) max-content; gap: .35rem .8rem; align-items: center; margin: .9rem 0; font-size: .85rem; }
+.lab-sliders label { color: var(--dim); }
+.lab-sliders input[type=range] { width: 100%; accent-color: var(--hot); margin: 0; }
+.lab-sliders .v { color: var(--ink); font-variant-numeric: tabular-nums; }
+.lab-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lab-btns button { background: none; border: 1px solid #3a3540; color: var(--ink); font: .82rem var(--mono); padding: .35rem .7rem; cursor: pointer; touch-action: manipulation; box-shadow: 3px 3px 0 #000; }
+.lab-btns button:hover { border-color: var(--hot); }
+.lab-btns button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.lab-btns button.quiet { color: var(--dim); }
+.lab-fig { margin: .8rem 0; }
+.lab-fig canvas { display: block; width: 100%; height: 260px; background: rgba(0, 0, 0, .35); border: 1px solid #2a2630; }
+.lab-twin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; }
+.lab-twin canvas.mc-square { aspect-ratio: 1; height: auto; max-height: 300px; }
+.lab-twin canvas.mc-error { height: 100%; min-height: 220px; }
+canvas.b-grid { height: 200px; background: none; border: 0; }
+.lab-out { font-size: .88rem; min-height: 3.2em; max-width: 46rem; }
+.lab-out b { color: var(--ink); font-weight: 700; }
+.lab-key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .78rem; color: var(--dim); margin: .4rem 0 0; padding: 0; list-style: none; }
+.lab-key li::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; vertical-align: -.05rem; background: var(--k); }
+.lab-seed { font-size: .82rem; color: var(--dim); }
+.lab-seed button { background: none; border: 0; color: var(--cold); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
+.lab-math { font: italic 1.05rem/1.5 var(--serif); margin: .7rem 0; }
+.lab-note { font-size: .82rem; color: var(--dim); }
+@media (max-width: 700px) {
+  .lab-twin { grid-template-columns: 1fr; }
+  .lab-fig canvas { height: 220px; }
+  .lab-sliders { grid-template-columns: minmax(0, 1fr) max-content; gap: .15rem .8rem; }
+  .lab-sliders label { grid-column: 1 / -1; margin-top: .35rem; }
+  canvas.b-grid { height: 380px; }
+  .lab-btns button { padding: .55rem .8rem; }
+}

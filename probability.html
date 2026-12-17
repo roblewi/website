@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-page="probability">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>probability lab · robert lewison</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="expected value, conditional probability, monte carlo, and gambler's ruin, each run with a seeded generator next to the formula it should agree with.">
+  <link rel="canonical" href="https://roblewi.com/probability">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="probability lab · robert lewison">
+  <meta property="og:description" content="expected value, conditional probability, monte carlo, and gambler's ruin, each run with a seeded generator next to the formula it should agree with.">
+  <meta property="og:url" content="https://roblewi.com/probability">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=51">
+  <link rel="stylesheet" href="css/lab.css?v=2">
+</head>
+<body data-glitch="chance|E[X]|seed">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/" data-n="[00]">home</a>
+      <a href="/about" data-n="[01]">about</a>
+      <a href="/projects" data-n="[02]" aria-current="page">projects</a>
+      <a href="/contact" data-n="[03]">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main" class="pp">
+
+  <!-- draft: not linked from the nav, the projects page, or the sitemap yet (noindex until then). -->
+  <article class="panel pp-hero" style="margin-top:1rem">
+    <p class="pp-kicker"><a href="/projects">projects</a> / probability</p>
+    <h1 class="glitch" data-text="probability lab">probability lab</h1>
+    <p class="pp-meta">four small experiments · the math is in <a href="https://github.com/roblewi/website/blob/main/js/lab/prob.js" target="_blank" rel="noopener noreferrer"><code>js/lab/prob.js</code></a> · <span class="lab-seed">seed <span id="lab-seed">0</span> (<a id="lab-seed-link" href="?seed=0">link to this run</a>, <button type="button" id="lab-reseed">new seed</button>)</span></p>
+    <p class="lede">expected value, conditional probability, monte carlo, and gambler's ruin, each next to the formula it should agree with. every run uses a seeded generator, so the same seed and the same clicks give the same result.</p>
+  </article>
+
+  <section class="panel" id="ev">
+    <h2>expected value</h2>
+    <p>a single-zero roulette wheel has 37 pockets. a chip on red wins on 18 of them and pays even money; a chip on the first dozen wins on 12 and pays 2 to 1; a chip on one number wins on 1 and pays 35 to 1. all three lose 1/37 of a chip per spin on average. what changes is the spread: about 1, 1.4, and 5.8 chips per spin.</p>
+    <p class="lab-math">E[X] = Σ x·P(X = x),&nbsp;&nbsp; the average of n spins has standard error σ/√n</p>
+    <div class="lab-ctl">
+      <fieldset><legend>bet</legend>
+        <label><input type="radio" name="ev-bet" value="red" checked> red</label>
+        <label><input type="radio" name="ev-bet" value="dozen"> first dozen</label>
+        <label><input type="radio" name="ev-bet" value="single"> 17 straight up</label>
+      </fieldset>
+      <div class="lab-btns"><button type="button" data-run="100">spin 100</button><button type="button" data-run="1000">spin 1,000</button><button type="button" data-run="10000">spin 10,000</button><button type="button" class="quiet" data-reset>reset</button></div>
+    </div>
+    <figure class="lab-fig">
+      <canvas role="img" aria-label="the running average winnings per spin against the number of spins, with the expected value and a band of two standard errors"></canvas>
+      <ul class="lab-key"><li style="--k:#d4882f">running average</li><li style="--k:#5c9bd6">expected value, ±2 standard errors</li></ul>
+    </figure>
+    <p class="lab-out ev-out" aria-live="polite"></p>
+    <p class="lab-note">the band narrows like 1/√n. on a single number it takes far more spins before the average settles near the house edge than it does on red.</p>
+  </section>
+
+  <section class="panel" id="bayes">
+    <h2>conditional probability</h2>
+    <p>a test for a condition catches most people who have it (sensitivity) and clears most who don't (specificity). the question a positive result raises is the reverse one: given a positive, how likely is the condition? bayes' rule turns one into the other, and when the condition is rare, the false alarms from the large healthy group can outnumber the real cases.</p>
+    <p class="lab-math">P(A | +) = P(+ | A)·P(A) / [P(+ | A)·P(A) + P(+ | not A)·P(not A)]</p>
+    <div class="lab-sliders">
+      <label for="b-prev">prevalence</label><input type="range" id="b-prev" min="0" max="9" step="1" value="3"><span class="v" id="b-prev-v"></span>
+      <label for="b-sens">sensitivity</label><input type="range" id="b-sens" min="500" max="999" step="1" value="900"><span class="v" id="b-sens-v"></span>
+      <label for="b-spec">specificity</label><input type="range" id="b-spec" min="500" max="999" step="1" value="950"><span class="v" id="b-spec-v"></span>
+    </div>
+    <figure class="lab-fig">
+      <canvas class="b-grid" role="img" aria-label="1,000 squares, one per person, colored by condition and test result"></canvas>
+      <ul class="lab-key"><li style="--k:#d4882f">has it, tests positive</li><li style="--k:#7a4a1c">has it, tests negative</li><li style="--k:#5c9bd6">doesn't, tests positive</li><li style="--k:#2c2933">doesn't, tests negative</li></ul>
+    </figure>
+    <p class="lab-out b-out" aria-live="polite"></p>
+    <p class="lab-note">the second-test figure assumes the two results are independent given the condition, which real repeat tests often aren't.</p>
+  </section>
+
+  <section class="panel" id="mc">
+    <h2>monte carlo</h2>
+    <p>to estimate an area, throw random points at a square that contains it and count the share that lands inside. each point is a coin flip that comes up heads with probability equal to the area, so the estimate is a sample proportion, and its error shrinks like 1/√n: a hundred times the points for one more correct digit.</p>
+    <p class="lab-math">Î = hits / n,&nbsp;&nbsp; standard error √(I(1 − I)/n)</p>
+    <div class="lab-ctl">
+      <fieldset><legend>area under</legend>
+        <label><input type="radio" name="mc-f" value="circle" checked> √(1 − x²)</label>
+        <label><input type="radio" name="mc-f" value="gauss"> e<sup>−x²</sup></label>
+        <label><input type="radio" name="mc-f" value="sine"> sin(πx)</label>
+      </fieldset>
+      <div class="lab-btns"><button type="button" data-run="100">throw 100</button><button type="button" data-run="1000">throw 1,000</button><button type="button" data-run="10000">throw 10,000</button><button type="button" class="quiet" data-reset>reset</button></div>
+    </div>
+    <div class="lab-fig lab-twin">
+      <canvas class="mc-square" role="img" aria-label="the most recent points on the unit square, colored by whether they fell under the curve"></canvas>
+      <canvas class="mc-error" role="img" aria-label="the absolute error of the estimate against the number of points, on log scales, with the one-standard-error line"></canvas>
+    </div>
+    <ul class="lab-key"><li style="--k:#d4882f">under the curve, and the estimate's error</li><li style="--k:#5c9bd6">one standard error, σ/√n</li></ul>
+    <p class="lab-out mc-out" aria-live="polite"></p>
+    <p class="lab-note">the square shows the last 3,000 points. the error is plotted as it stands after each batch of points, so it wanders above and below the line rather than following it.</p>
+  </section>
+
+  <section class="panel" id="ruin">
+    <h2>gambler's ruin</h2>
+    <p>start with i chips, bet one at a time, win each bet with probability p, and stop at 0 or at n. with q = 1 − p, the chance of reaching n first, and the expected number of bets until one or the other, have closed forms. at p = ½ they become i/n and i(n − i). a small edge against you compounds: on red at a single-zero wheel, starting with 10 and stopping at 20, you double up about 37% of the time, not 50%.</p>
+    <p class="lab-math">P(reach n) = (1 − (q/p)<sup>i</sup>) / (1 − (q/p)<sup>n</sup>),&nbsp;&nbsp; E[bets] = i/(q − p) − (n/(q − p))·P(reach n)</p>
+    <div class="lab-sliders">
+      <label for="r-p">p</label><input type="range" id="r-p" min="400" max="600" step="1" value="500"><span class="v" id="r-p-v"></span>
+      <label for="r-i">start, i</label><input type="range" id="r-i" min="1" max="19" step="1" value="10"><span class="v" id="r-i-v"></span>
+      <label for="r-n">goal, n</label><input type="range" id="r-n" min="2" max="100" step="1" value="20"><span class="v" id="r-n-v"></span>
+    </div>
+    <div class="lab-ctl"><div class="lab-btns"><button type="button" id="r-red">red at roulette (p = 18/37)</button><button type="button" data-run="1">one player</button><button type="button" data-run="100">100 players</button><button type="button" data-run="1000">1,000 players</button><button type="button" class="quiet" data-reset>reset</button></div></div>
+    <figure class="lab-fig">
+      <canvas role="img" aria-label="bankrolls of the most recent players against the number of bets"></canvas>
+      <ul class="lab-key"><li style="--k:#57d39a">reached n</li><li style="--k:#ff7a9c">went broke</li></ul>
+    </figure>
+    <p class="lab-out r-out" aria-live="polite"></p>
+    <p class="lab-note">the chart shows the last 30 players. the <a href="/?bg=ruin">ruin background</a> runs the roulette case with sixty players at once.</p>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>put the page away and look at the background</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=1"></script>
+  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=7"></script>
+  <script src="js/scenes/registry.js?v=10"></script>
+  <script src="js/glitch.js?v=44"></script>
+  <script src="js/picker.js?v=12"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=6"></script>
+  <script src="js/eggs.js?v=10"></script>
+  <script src="js/ach.js?v=25"></script>
+  <script src="js/sound.js?v=10"></script>
+  <script src="js/lab/prob.js?v=2"></script>
+  <script src="js/lab/chart.js?v=2"></script>
+  <script src="js/lab/lab.js?v=2"></script>
+  <script src="/js/stats.js?v=3" defer></script>
+</body>
+</html>
