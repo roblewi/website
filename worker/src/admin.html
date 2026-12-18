@@ -13,25 +13,38 @@
   .city { border-top: 1px solid #1d2838; padding: .6rem 0; }
   .city > div { display: flex; justify-content: space-between; gap: 1rem; }
   .add { display: flex; justify-content: space-between; gap: 1rem; color: #9fb0c6; padding-left: 1.5rem; }
+  .sug { border-top: 1px solid #1d2838; padding: .6rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+  .sug p { margin: 0 0 .2rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .dim { color: #6b7a90; } .err { color: #ff8a7a; }
 </style>
 </head>
 <body>
-<h1>cities on home</h1>
+<h1>roblewi.com admin</h1>
 <p><input id="key" type="password" placeholder="admin key" size="30"> <button id="go">show</button> <span id="msg" class="dim"></span></p>
+<h1>suggestions</h1>
+<div id="sugs"></div>
+<h1>cities</h1>
 <div id="list"></div>
 <script>
-  const $ = (s) => document.querySelector(s), keyEl = $("#key"), list = $("#list"), msg = $("#msg");
+  const $ = (s) => document.querySelector(s), keyEl = $("#key"), list = $("#list"), sugs = $("#sugs"), msg = $("#msg");
   keyEl.value = localStorage.getItem("home-admin") || "";
   const auth = () => ({ Authorization: "Bearer " + keyEl.value });
   const t = (n) => new Date(n).toLocaleString();
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   async function load() {
     localStorage.setItem("home-admin", keyEl.value);
-    const [cr, ar] = await Promise.all([fetch("/cities", { cache: "no-store" }), fetch("/admin/adds", { headers: auth(), cache: "no-store" })]);
-    if (ar.status === 403) { msg.textContent = "wrong key (or ADMIN_KEY isn't set in cloudflare)."; msg.className = "err"; list.textContent = ""; return; }
-    const cities = await cr.json(), adds = await ar.json();
-    msg.className = "dim"; msg.textContent = cities.length + " cities, " + adds.length + " submissions";
+    const [cr, ar, sr] = await Promise.all([fetch("/cities", { cache: "no-store" }), fetch("/admin/adds", { headers: auth(), cache: "no-store" }),
+      fetch("/admin/suggestions", { headers: auth(), cache: "no-store" })]);
+    if (ar.status === 403) { msg.textContent = "wrong key (or ADMIN_KEY isn't set in cloudflare)."; msg.className = "err"; list.textContent = sugs.textContent = ""; return; }
+    const cities = await cr.json(), adds = await ar.json(), S = sr.ok ? await sr.json() : [];
+    msg.className = "dim"; msg.textContent = S.length + " suggestions, " + cities.length + " cities, " + adds.length + " submissions";
+    sugs.textContent = S.length ? "" : "none yet.";
+    for (const s of S) {
+      const row = el("div", "sug"), body = el("div");
+      body.append(el("p", "", s.text), el("span", "dim", (s.by ? "“" + s.by + "”" : "(no name)") + "  " + (s.country || "??") + "  " + t(s.at) + (s.page ? "  from " + s.page : "")));
+      row.append(body, del("delete", "/suggestions/" + s.n));
+      sugs.append(row);
+    }
     list.textContent = "";
     for (const c of cities) {
       const box = el("div", "city"), head = el("div");

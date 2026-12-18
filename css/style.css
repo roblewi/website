@@ -509,3 +509,13 @@ html.dragging, html.dragging * { -webkit-user-select: none !important; user-sele
   .first-lines .fl-when { margin-left: 0; }
 }
 @media print { .piece-link { display: none; } .pair .verse.ru { color: #333 !important; } .verse { color: #000; } }
+
+/* the suggestion box on /contact */
+.suggest textarea, .suggest input { font: inherit; font-size: .9rem; color: var(--ink); background: rgba(0,0,0,.35); border: 1px solid var(--dim); border-radius: 0; padding: .45rem .6rem; }
+.suggest textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 6rem; }
+.suggest textarea:focus, .suggest input:focus { outline: 1px solid var(--hot); outline-offset: 0; border-color: var(--hot); }
+.suggest-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .6rem; }
+.suggest-row input { flex: 1 1 10rem; min-width: 0; }
+.suggest-row .cta { cursor: pointer; }
+.suggest-left { margin-left: auto; color: var(--dim); font-size: .8rem; }
+.suggest-out:empty { display: none; }

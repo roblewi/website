@@ -2,7 +2,8 @@
  * palette.js: make a thermal palette. five stops from cold to hot, mixed in oklab (glitch.js does
  * the mixing, so the camera and this page agree), a name, and who made it. "preview" puts it on the
  * camera without keeping it; "publish" keeps it in this browser, adds it to the menu, and gives a
- * link that carries it to anyone else (?bg=thermal&palette=…). there is no server behind it yet.
+ * link that carries it to anyone else (?bg=thermal&palette=…). it also goes to the home-cities
+ * worker (POST /palettes), and every visitor's palettes menu lists the published ones after their own.
  *
  * the one thing it checks is lightness. a thermal palette is read as "brighter is hotter", so if
  * oklab lightness doesn't rise (or fall) steadily from one end to the other, a cooler patch can
