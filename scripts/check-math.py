@@ -1,4 +1,4 @@
-# numeric checks for the equations in flap-math.cjs that can be checked by arithmetic
+# numeric checks for the equations in data/flap/math.txt that can be checked by arithmetic
 from mpmath import mp, mpf, pi, atan, sqrt, nsum, inf, quad, zeta, exp, e, gamma, fac, binomial, euler
 from itertools import permutations
 from math import comb, factorial, prod

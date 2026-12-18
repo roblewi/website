@@ -6,7 +6,7 @@
  * everything is made live with the web audio api, no samples. each background has a voice below:
  * it watches its scene's own state from one frame to the next (the scene objects keep it in plain
  * fields) and plays what happens there: a split-flap clatter, a knight's tour as a melody, an
- * attractor's period doubling, a fourier shape heard as its own harmonics. a voice plays into its
+ * attractor being born from a point, a fourier shape heard as its own harmonics. a voice plays into its
  * own bus, which fades out and is torn down when the background changes. nothing plays while
  * motion is off (or the tab is hidden): no motion, nothing happening, nothing to hear.
  *
@@ -256,7 +256,7 @@
         if (sc.balls.some((b) => b.mine && b.i === sc.R - 1 && b.p > 0.9) && S.gate("mine", 60)) S.tone(hz(84), { v: 0.012, d: 0.25, send: 0.3 });
       } };
     },
-    // attractor: one tone at birth that doubles as the map does (one, two, four notes), then turns
+    // attractor: one tone at birth that grows into a chord as the shape fills out (one, two, four notes), then turns
     // restless once the shape is chaotic, and folds back to one as it dies
     attractor(S, sc) {
       const STEPS = [[0, 0, 0, 0], [0, 0, 7, 7], [0, 4, 7, 12], [0, 4, 7, 12]], ROOTS = [38, 41, 43, 45, 36, 40];

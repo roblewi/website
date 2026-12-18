@@ -1,8 +1,8 @@
 // Renders the math shown on the flap board to SVG once, so the site needs no TeX library at runtime.
-// The equations, their glosses, and how rare each one is live in flap-math.cjs.
+// The equations, their glosses, and how rare each one is live in data/flap/math.txt (read by flap-math.cjs).
 // Glyph outlines are shared: each one is stored once in G, and each formula refers to them by id
 // (flap's texImg puts the ones a formula needs back into its svg).
-// Usage: (cd somewhere with mathjax-full installed) node /path/to/build-tex.cjs > js/scenes/tex.js
+// Usage: npm run tex (once: npm install, for mathjax-full)
 const { mathjax } = require("mathjax-full/js/mathjax.js");
 const { TeX } = require("mathjax-full/js/input/tex.js");
 require("mathjax-full/js/input/tex/AllPackages.js");
@@ -27,5 +27,5 @@ const out = F.map(([tex, g, t]) => {
     .replace(/ (role|focusable|aria-hidden|style)="[^"]*"/g, "").replace(/ data-[a-z-]+="[^"]*"/g, "").replace(/<title>[\s\S]*?<\/title>/g, "");
   return { tex, g, t, w, h, svg };
 });
-process.stdout.write("/* math for the flap board, typeset by mathjax at build time (scripts/build-tex.cjs from scripts/flap-math.cjs).\n * g is the gloss, t the tier (1 common, 3 rare); glyph outlines are shared in RLTeXGlyphs. */\n" +
+process.stdout.write("/* math for the flap board, typeset by mathjax at build time (scripts/build-tex.cjs from data/flap/math.txt).\n * g is the gloss, t the tier (1 common, 3 rare); glyph outlines are shared in RLTeXGlyphs. */\n" +
   "window.RLTeXGlyphs = " + JSON.stringify(G) + ";\nwindow.RLTeX = " + JSON.stringify(out) + ";\n");

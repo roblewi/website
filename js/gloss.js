@@ -25,7 +25,8 @@
     "emaciated": "abnormally thin",
     "bombilla": "spanish · the metal straw for drinking mate",
   };
-  (window.RLFlap || []).forEach(([k, g]) => { G[k] = g; });
+  const lists = () => { (window.RLFlap || []).forEach(([k, g]) => { G[k] = g; }); (window.RLFlapMath || []).forEach(([k, g]) => { G[k] = g; }); };
+  lists(); window.addEventListener("rl-flapwords", lists);     // the lists arrive a moment after the page
   // equations' glosses come with tex.js, which loads after the page does: picked up the first time they're asked for
   let texIn = false;
   const tex = () => { if (!texIn && window.RLTeX) { texIn = true; window.RLTeX.forEach((m) => { if (m.g && !has(m.tex)) G[m.tex] = m.g; }); } };

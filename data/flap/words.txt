@@ -1,0 +1,672 @@
+# the words and phrases on the flap board, one per line:
+#
+#   word | what it means
+#
+# end a line with | 2 to make it turn up about half as often, or | 3 for rare (long phrases,
+# things that take some reading). no number means common.
+#
+# [a language] starts a section, and the language goes in front of the meaning, so under
+# [german], "fernweh | an ache for faraway places" shows as "german · an ache for faraway places".
+# [english] adds nothing. any new [section] works. russian, japanese, and ancient greek have one
+# more column, how it's said:
+#
+#   [russian]        па`мять | pámyat' | memory      (a backtick after a vowel marks the stress)
+#   [japanese]       木漏れ日 | komorebi | sunlight filtering through leaves
+#
+# lines starting with # are notes and are skipped. the equations are in math.txt.
+# rules: no words from my poems, every entry glossed, not too many longing words, no "мы",
+# romanization for anything not in latin or cyrillic letters, and stress marks on russian.
+
+[english]
+# the first boards
+anfractuous | full of windings and intricate turnings
+metanoia | a change of mind or heart; a turning about
+hobnailed | studded with short, heavy-headed nails, as boots are
+quincunx | five points arranged like the five on a die
+palimpsest | a page written over an earlier text that was scraped away
+susurrus | a whispering or rustling sound
+apophenia | seeing patterns in randomness
+lacuna | a gap; a missing part
+petrichor | the smell of rain on dry earth
+sesquipedalian | given to long words
+defenestrate | to throw out of a window
+zugzwang | german: having to move, when every move makes it worse
+1-0 | white wins
+lime street | liverpool's main railway station
+albert dock | liverpool's docks on the mersey
+this day in history | a pub quiz round | 2
+before & after | a quiz clue that fuses two answers sharing a word | 2
+lambent | softly glowing or flickering
+gloaming | twilight; dusk
+liminal | at a threshold; between one state and the next
+crepuscular | of twilight; active at dusk
+halcyon | idyllically calm and happy
+nacreous | like mother-of-pearl
+fugacious | fleeting
+limerence | the state of being infatuated with someone | 2
+apricity | the warmth of the sun in winter
+selcouth | strange, unfamiliar, and marvelous
+vespertine | of or in the evening
+gossamer | very light, thin, and delicate
+chiaroscuro | strong contrast of light and dark
+evanescent | soon passing out of sight
+tintinnabulation | the ringing of bells
+mellifluous | sweet and smooth to hear
+redolent | fragrant; strongly suggestive of
+solastalgia | distress at the changing of one's home landscape | 2
+ineffable | too great to be put into words
+eventide | evening
+sonder | the sense that every passerby has a life as vivid as your own (coined) | 2
+vellichor | the wistfulness of used bookshops (coined) | 2
+penumbra | a partial shadow
+ultramarine | a deep blue, once ground from lapis lazuli
+sillage | the trail of scent someone leaves behind
+pentimento | a trace of an earlier painting showing through
+velleity | a wish too slight to act on
+numinous | having a strong spiritual quality
+solivagant | wandering alone
+eigengrau | the dark gray you see in total darkness
+syzygy | three bodies lined up, as the sun, moon, and earth in an eclipse
+lemniscate | the figure-eight curve; the shape of ∞
+tesseract | a four-dimensional cube
+asymptote | a line a curve approaches forever and never meets
+quaternion | a four-part number (hamilton, 1843) that does 3d rotations
+eigenvalue | how much a matrix stretches its own special direction
+parallax | the shift of a near thing against a far one as you move
+zenith | the point straight overhead
+nadir | the lowest point
+phosphene | the light you see with your eyes closed, when you press on them
+obelisk | a tall, four-sided stone pillar with a pyramid top
+ziggurat | a stepped temple tower of ancient mesopotamia
+cynosure | the center of attention; once, the pole star
+lodestar | a star to steer by; a guiding principle
+zephyr | a soft, gentle west wind
+quixotic | idealistic to the point of impracticality
+verisimilitude | the appearance of being true
+kaleidoscope | a tube of mirrors and colored glass; anything ever-shifting
+isthmus | a narrow strip of land joining two larger ones
+palindrome | a word that reads the same backwards
+googol | ten to the hundredth
+obsidian | black volcanic glass
+nebula | a cloud of gas and dust in space
+labyrinth | a maze, after the one built for the minotaur
+serendipity | finding good things by chance
+borborygmus | a rumbling in the stomach
+widdershins | counterclockwise
+flibbertigibbet | a frivolous, flighty person
+collywobbles | nervousness felt in the stomach
+brobdingnagian | gigantic (from gulliver's travels)
+kerfuffle | a commotion or fuss
+skulduggery | underhanded dealings
+
+# light, weather, land, and sky
+ephemeral | lasting a very short time
+sonorous | deep and full in sound
+iridescent | shifting color as the angle changes, like a soap bubble
+opalescent | milky and iridescent, like an opal
+effulgent | shining brilliantly
+coruscate | to sparkle and flash
+scintilla | a tiny spark or trace
+phosphorescent | glowing faintly, without heat, after the light has gone
+fulgurite | glass formed where lightning strikes sand
+virga | rain that evaporates before it reaches the ground
+graupel | soft hail; snow pellets
+sastrugi | ridges carved in snow by the wind
+katabatic | of a wind: flowing downhill, cold and heavy
+haboob | a violent dust storm (from arabic)
+nunatak | a peak poking up through an ice sheet
+drumlin | a long, smooth hill shaped by a glacier
+tombolo | a sandbar that ties an island to the mainland
+caldera | the crater left when a volcano collapses into itself
+oxbow | a river bend so tight it gets cut off into a lake
+archipelago | a scattered chain of islands
+atoll | a ring of coral around a lagoon
+murmuration | a flock of starlings moving as one
+analemma | the figure eight the sun traces if you photograph it at the same clock time all year
+gnomon | the part of a sundial that casts the shadow
+orrery | a clockwork model of the solar system
+astrolabe | an old instrument for finding the height of the sun and stars
+perihelion | an orbit's closest point to the sun
+aphelion | an orbit's farthest point from the sun
+albedo | how much light a surface reflects
+gibbous | of the moon: more than half lit, less than full
+occultation | one body passing in front of another and hiding it
+nychthemeron | a full day and night: twenty-four hours
+
+# things and creatures
+ouroboros | a serpent eating its own tail
+chimera | a monster of mismatched parts; an impossible fancy
+leviathan | a sea monster; anything enormous
+juggernaut | an unstoppable force (from the temple cart of jagannath)
+omphalos | a navel; the center of the world, which the greeks put at delphi
+quiddity | the essence of a thing; also, a quibble
+pareidolia | seeing faces in things: clouds, outlets, toast
+
+# moods and manners
+ebullient | bubbling over with cheer and energy
+insouciant | casually unconcerned
+sanguine | hopeful, even when things look bad
+laconic | using very few words (the spartans of laconia were famous for it)
+lugubrious | mournful, exaggeratedly so
+lackadaisical | lacking enthusiasm; half-hearted
+cattywampus | askew, out of line (american dialect)
+higgledy-piggledy | in a jumbled mess
+hullabaloo | a noisy commotion
+brouhaha | a noisy overreaction
+bumbershoot | an umbrella (old american slang)
+snollygoster | a shrewd, unprincipled person, especially a politician
+lollygag | to dawdle
+gobbledygook | jargon nobody can follow
+taradiddle | a petty lie; pretentious nonsense
+
+# words about words
+logophile | a lover of words
+onomatopoeia | a word that sounds like what it names: buzz, sizzle
+mondegreen | a misheard lyric ("'scuse me while i kiss this guy")
+eggcorn | a misheard word that makes its own sense: "old-timer's disease"
+portmanteau | a word made of two others: smog, from smoke and fog
+spoonerism | swapped first sounds: "you have hissed all my mystery lectures"
+aptronym | a name that suits its owner's job, like usain bolt
+tmesis | splitting a word with another: abso-bloody-lutely
+zeugma | one word doing two jobs: "she lost her keys and her temper"
+chiasmus | a phrase mirrored: "ask not what your country can do for you..."
+litotes | understatement by denying the opposite: "not bad"
+aposiopesis | breaking off mid-sentence, as if unable to go on
+abecedarian | in alphabetical order; also, a beginner
+facetious | joking at the wrong moment; also a word with a, e, i, o, u in order
+queueing | a common english word with five vowels in a row
+uncopyrightable | fifteen letters and none repeated | 2
+zenzizenzizenzic | the eighth power of a number (robert recorde, 1557) | 2
+dord | a ghost word: printed in webster's in 1934 as a word for density, by mistake | 2
+mountweazel | a fake entry planted in a reference book to catch copiers | 2
+esquivalience | "the willful avoidance of one's official responsibilities": a fake word planted in a dictionary in 2001 | 3
+
+# math words
+homeomorphism | a continuous stretch with a continuous way back; why a mug is a donut
+isomorphism | a match between two structures that keeps all the structure
+manifold | a space that looks flat up close, like the earth's surface
+fractal | a shape with detail at every scale
+geodesic | the straightest, shortest path on a curved surface
+torus | the surface of a donut
+möbius strip | a band with a half twist: one side, one edge
+klein bottle | a closed surface with one side, which can't sit in 3d without passing through itself
+brachistochrone | the curve of fastest descent between two points: a cycloid
+tautochrone | the curve where a bead takes the same time to reach the bottom from anywhere: also a cycloid
+cycloid | the curve traced by a point on a rolling wheel (see pi)
+catenary | the curve of a hanging chain
+epicycle | a circle riding on a circle (see fourier)
+cardioid | a heart-shaped curve; the main body of the mandelbrot set
+involute | the curve traced by unwinding a taut string from another curve
+quadrature | finding an area; squaring the circle was the quadrature that couldn't be done
+pigeonhole | put n + 1 pigeons in n holes, and some hole holds two
+bijection | a perfect pairing between two sets, one to one and onto
+infinitesimal | smaller than any positive number, yet not zero
+googolplex | ten to the googol
+transcendental | not a root of any polynomial with integer coefficients, as π and e
+perfect number | equal to the sum of its proper divisors: 6, 28, 496
+amicable numbers | each is the sum of the other's proper divisors: 220 and 284
+twin primes | primes two apart: 11 and 13, 17 and 19
+mersenne prime | a prime of the form 2ⁿ − 1
+sophie germain prime | a prime p with 2p + 1 prime too | 2
+hailstone numbers | collatz sequences, rising and falling before they land on 1
+tensor | a multilinear object; a matrix's grown-up cousin
+hilbert space | a complete inner product space; where quantum states live
+ergodic | where averages over time match averages over space
+martingale | a fair game: the expected next value is the current one (and a betting system, see ruin)
+stochastic | random; governed by probability
+monte carlo | estimating by random sampling, named for the casino
+random walk | a path of random steps
+brownian motion | the jitter of pollen in water; a random walk with tiny steps
+bayesian | treating probability as belief, updated by evidence
+heteroskedastic | having variance that isn't constant | 2
+kurtosis | how heavy a distribution's tails are
+arbitrage | a riskless profit from a price mismatch
+quine | a program that prints its own source code
+recursion | see recursion
+turing complete | able to compute anything a computer can
+halting problem | no program can decide whether every program halts (turing, 1936) | 2
+busy beaver | the longest-running halting turing machine of a given size; bb(5) = 47,176,870 steps, settled in 2024 | 2
+lambda calculus | church's calculus of functions, the root of functional programming | 2
+incompleteness | gödel: a consistent system that can do arithmetic has true statements it can't prove
+lemma | a small theorem proved on the way to a bigger one
+corollary | a result that falls out of one just proved
+wlog | without loss of generality
+iff | if and only if
+erdős number | your distance from paul erdős by coauthored papers
+god made the integers | "...all else is the work of man" (kronecker) | 2
+hilbert's hotel | full, with infinitely many rooms, and still room for one more | 2
+seven bridges of königsberg | euler, 1736: no walk crosses each bridge exactly once | 3
+monty hall | three doors, one car, the host opens a goat: switch
+banach-tarski | one ball cut into five pieces and reassembled into two of the same size | 2
+hairy ball theorem | you can't comb a hairy ball flat without a cowlick | 2
+ham sandwich theorem | one straight cut can halve the bread, the ham, and the cheese | 2
+birthday paradox | 23 people: better than even odds that two share a birthday | 2
+gambler's ruin | a fair gambler against an endless bankroll goes broke eventually (see ruin) | 2
+zeno's paradox | achilles never catches the tortoise, by infinitely many steps that add up to a finite time | 2
+
+# chess, a few
+gambit | an opening that gives material for time or attack
+the immortal game | anderssen vs. kieseritzky, london 1851: both rooks and the queen given up, then mate | 2
+
+# poker
+the nuts | the best possible hand on the board
+gutshot | a draw to an inside straight
+bad beat | losing with a hand that was a big favorite
+check-raise | check, let them bet, then raise
+three-bet | the first reraise before the flop (the blinds count as the first bet)
+squeeze | a reraise after a raise and a call
+slow play | playing a strong hand weakly, to trap
+polarized | a range of very strong hands and bluffs, and nothing in between
+gto | game-theory optimal: play that can't be exploited
+pot odds | the price of a call against the size of the pot
+implied odds | pot odds, counting what you'll win later
+dead man's hand | aces and eights: wild bill hickok's hand when he was shot, so the story goes
+cooler | a hand you lose big and couldn't have avoided
+string bet | an illegal raise made in more than one motion
+on tilt | playing badly out of frustration
+
+# crosswords
+crosswordese | words seen mostly in crosswords: oleo, etui, esne
+etui | a small case for needles
+oleo | margarine, in crosswords
+anagrind | in a cryptic clue, the word that signals an anagram
+surface reading | what a cryptic clue seems to say, on its face | 2
+natick | a crossing of two obscure answers (rex parker's coinage)
+kealoa | a clue with more than one short answer that fits: kea or loa? | 2
+double definition | a cryptic clue that's two definitions side by side | 2
+ximenean | of cryptic clues: strictly fair (after ximenes)
+
+# music
+tritone | three whole tones; the devil's interval
+picardy third | ending a minor piece on a major chord
+neapolitan sixth | a major chord on the flattened second degree, in first inversion | 2
+tristan chord | f, b, d♯, g♯: the chord that opens wagner's tristan und isolde | 2
+hemiola | three beats in the time of two
+rubato | "stolen" time: pushing and pulling the tempo
+fermata | a hold
+glissando | a slide between notes
+pizzicato | plucked strings
+sforzando | a sudden strong accent
+circle of fifths | the twelve keys, each a fifth from the last
+tonnetz | a lattice of tones (see tonnetz)
+leitmotif | a recurring theme tied to a character or idea
+ostinato | a figure repeated over and over
+coda | the tail of a piece
+da capo | from the top
+sotto voce | in an undertone
+appoggiatura | a leaning note that resolves onto the harmony
+melisma | many notes sung on one syllable
+polyrhythm | two rhythms at once, as three against two
+140 bpm | grime's tempo
+
+# liverpool and football
+you'll never walk alone | anfield's anthem: rodgers and hammerstein, by way of gerry and the pacemakers | 2
+the kop | anfield's stand, named for spion kop, a hill in the boer war
+scouse | a liverpool stew; also the city's accent and its people
+mersey | liverpool's river
+liver bird | liverpool's mythical bird, on top of the royal liver building
+cavern club | the liverpool cellar where the beatles played nearly 300 times
+penny lane | a liverpool street, and a beatles song (1967)
+strawberry field | a salvation army children's home in woolton, liverpool
+nutmeg | the ball played through an opponent's legs
+rabona | a kick with the leg wrapped behind the standing one
+panenka | a penalty chipped softly down the middle (antonín panenka, 1976)
+shiny | a rare alternate coloring; 1 in 8192 in the old pokémon games
+
+# idioms
+red herring | a clue that misleads | 2
+dark horse | an unexpected contender | 2
+hoist with his own petard | blown up by his own bomb: undone by his own scheme (hamlet) | 3
+sour grapes | running down what you can't have (aesop) | 2
+the cat's pajamas | the best thing going | 2
+the bee's knees | excellent | 2
+busman's holiday | a holiday spent doing your usual work | 2
+on the qui vive | on the alert | 2
+beyond the pale | outside what's acceptable | 2
+the whole nine yards | everything; nobody is sure where it comes from | 2
+
+[british]
+faff | to fuss about and waste time
+gobsmacked | utterly astonished
+chuffed | pleased
+bob's your uncle | and there you have it | 2
+
+[ancient greek]
+εὕρηκα | heúrēka | "i've found it!": archimedes, out of the bath
+γνῶθι σεαυτόν | gnôthi seautón | know thyself (carved at delphi) | 2
+μηδὲν ἄγαν | mēdèn ágan | nothing in excess (also at delphi) | 2
+πάντα ῥεῖ | pánta rheî | everything flows (heraclitus, as later writers summed him up) | 2
+ἀρετή | aretḗ | excellence; being good at what you are
+καιρός | kairós | the right moment
+ἀταραξία | ataraxía | untroubled calm
+ἀγεωμέτρητος μηδεὶς εἰσίτω | ageōmétrētos mēdeìs eisítō | let no one ignorant of geometry enter: said to be over the door of plato's academy | 3
+
+[danish]
+hygge | cozy contentment
+
+[dutch]
+gezellig | cozy, convivial
+uitwaaien | walking in the wind to clear your head
+
+[finnish]
+sisu | grit in the face of the impossible
+kalsarikännit | drinking at home, in your underwear, with no plans to go out
+
+[french]
+j'adoube | "i adjust": said before touching a piece you don't mean to move
+l'appel du vide | "the call of the void" | 2
+flâneur | an idle, observant city stroller
+jolie laide | beautiful in an unconventional way
+esprit de l'escalier | "staircase wit": the comeback you think of on the way out | 2
+jamais vu | the familiar suddenly feeling strange
+frisson | a sudden shiver of excitement
+bricolage | making do with whatever is at hand
+dépaysement | the disorientation of being out of your own country
+retrouvailles | the joy of meeting again after a long time
+savoir-faire | knowing how to act in any situation
+joie de vivre | the joy of living
+coup de foudre | "a lightning strike": love at first sight | 2
+mise en abyme | a picture inside itself, like the droste cocoa tin | 2
+trompe-l'œil | "fool the eye": painting that looks three-dimensional
+l'heure bleue | the blue hour, just before sunrise or after sunset
+plus ça change | "...plus c'est la même chose": the more it changes, the more it stays the same | 2
+en prise | of a piece: left where it can be taken
+raison d'être | reason for being
+avoir le cafard | "to have the cockroach": to feel low | 2
+poser un lapin | "to put down a rabbit": to stand someone up | 2
+
+[german]
+fernweh | an ache for faraway places | 2
+waldeinsamkeit | the feeling of being alone in the woods | 2
+zeitgeist | the spirit of the age
+zwischenzug | an in-between move that changes everything
+vorfreude | the joy of looking forward to something
+schadenfreude | pleasure at someone else's misfortune
+ansatz | an educated guess at the form of a solution
+gegenpressing | winning the ball back the moment you lose it
+wir müssen wissen | "we must know": hilbert, 1930, and on his gravestone | 3
+fingerspitzengefühl | "fingertip feeling": an intuitive touch for a situation
+torschlusspanik | "gate-closing panic": the fear that time is running out
+kummerspeck | "grief bacon": weight gained from comfort eating
+treppenwitz | "staircase joke": the retort you think of too late
+backpfeifengesicht | a face that's asking to be slapped
+verschlimmbessern | to make something worse by trying to improve it
+gemütlichkeit | warmth, coziness, belonging
+feierabend | the end of the working day, and the evening it frees
+ohrwurm | "ear worm": a tune stuck in your head
+kitsch | tawdry, sentimental art
+gedankenexperiment | a thought experiment
+doppelgänger | a living person's double
+eigen | "own": an eigenvector is a matrix's own direction
+die gedanken sind frei | "thoughts are free" (a folk song) | 2
+das ist nicht mein bier | "that's not my beer": not my problem | 2
+ich verstehe nur bahnhof | "i only understand train station": it's all greek to me | 2
+
+[hindi]
+जुगाड़ jugaad | a clever improvised fix
+सुकून sukoon | peace of mind
+शून्य shunya | zero; emptiness (the word that became arabic sifr, then zero)
+अद्भुत adbhut | wondrous
+
+[icelandic]
+gluggaveður | "window weather": lovely to look at, miserable to be out in
+
+[irish]
+craic | fun, good company, the news
+
+[italian]
+sprezzatura | making the difficult look effortless
+meriggiare | to rest at midday in the shade
+dolce far niente | the sweetness of doing nothing | 2
+eppur si muove | "and yet it moves": said to be galileo's | 2
+magari | if only; maybe
+abbiocco | the drowsiness after a big meal
+gattara | a woman who looks after stray cats
+culaccino | the ring a cold glass leaves on a table
+menefreghismo | the art of not caring
+boh | an all-purpose shrug: who knows?
+in bocca al lupo | "into the wolf's mouth": good luck (the answer is "crepi!") | 2
+la dolce vita | the sweet life
+allegro ma non troppo | fast, but not too fast | 2
+
+[japanese]
+木漏れ日 | komorebi | sunlight filtering through leaves
+物の哀れ | mono no aware | the gentle sadness of things passing
+侘寂 | wabi-sabi | beauty in imperfection and impermanence
+komorebi | sunlight filtering through leaves
+tsundoku | buying books and letting them pile up unread
+ikigai | a reason for being
+kintsugi | mending broken pottery with gold
+森林浴 | shinrin-yoku | forest bathing
+一期一会 | ichigo ichie | one time, one meeting: treat each encounter as never to be repeated | 2
+猫舌 | nekojita | "cat tongue": someone who can't take hot food
+口寂しい | kuchisabishii | "lonely mouth": eating out of boredom
+改善 | kaizen | continuous improvement
+七転び八起き | nanakorobi yaoki | fall seven times, get up eight | 2
+初心 | shoshin | beginner's mind
+将棋 | shōgi | japanese chess, where captured pieces switch sides
+花見 | hanami | viewing the cherry blossoms
+月見 | tsukimi | viewing the autumn moon
+中二病 | chūnibyō | "eighth-grade syndrome": the grand delusions of a fourteen-year-old (secret powers, a dark past)
+
+[korean]
+눈치 nunchi | reading the room
+대박 daebak | a jackpot; awesome
+
+[latin]
+q.e.d. | quod erat demonstrandum: which was to be shown
+alea iacta est | "the die is cast" (caesar, crossing the rubicon) | 2
+festina lente | "make haste slowly" | 2
+carpe diem | "seize the day" (horace)
+sesquipedalia verba | "words a foot and a half long" (horace, teasing) | 2
+ad astra per aspera | "through hardships to the stars" | 2
+sic transit gloria mundi | "thus passes the glory of the world" | 3
+amor fati | love of one's fate (nietzsche) | 2
+terra incognita | unknown land
+tabula rasa | a blank slate
+ceteris paribus | all else being equal
+mutatis mutandis | with the necessary changes made
+reductio ad absurdum | proof by showing the opposite leads to nonsense | 2
+deus ex machina | "god from the machine": a contrived rescue | 2
+in vino veritas | in wine, truth | 2
+hic sunt dracones | "here be dragons" (on the hunt-lenox globe, about 1510) | 2
+non sequitur | "it does not follow"
+sui generis | one of a kind
+vade mecum | "go with me": a handbook you carry everywhere
+et in arcadia ego | "even in arcadia, i am here": death speaking | 3
+ignoramus et ignorabimus | "we do not know and will not know" (du bois-reymond); hilbert answered "wir müssen wissen, wir werden wissen" | 3
+
+[latvian]
+saule | the sun
+dziesma | song
+zvaigzne | star
+dzintars | amber
+jūra | the sea
+zibens | lightning
+vasara | summer
+ziema | winter
+mākonis | a cloud
+
+[mandarin]
+缘分 yuánfèn | the fate that brings people together
+知音 zhīyīn | a friend who truly understands you ("knows the tune")
+江湖 jiānghú | "rivers and lakes": the wandering world of martial heroes
+月光 yuèguāng | moonlight
+留白 liúbái | leaving space blank in a painting
+余音 yúyīn | a sound that lingers
+无为 wúwéi | effortless action, in daoism
+山水 shānshuǐ | "mountain-water": landscape painting
+梦 mèng | dream
+画龙点睛 huàlóng diǎnjīng | "paint the dragon, dot its eyes": the finishing touch | 2
+塞翁失马 sàiwēng shīmǎ | "the old man lost his horse": a loss may turn out a blessing | 2
+加油 jiāyóu | "add oil": keep going
+数学 shùxué | mathematics
+诗 shī | poem
+围棋 wéiqí | go, the board game
+熊猫 xióngmāo | "bear-cat": panda
+电脑 diànnǎo | "electric brain": computer
+火车 huǒchē | "fire cart": train
+东西 dōngxi | "east-west": a thing
+矛盾 máodùn | "spear-shield": a contradiction (the merchant who sold both)
+麻烦 máfan | trouble; a hassle
+零 líng | zero
+无穷 wúqióng | endless; infinite
+风水 fēngshuǐ | "wind-water"
+功夫 gōngfu | skill won by long, hard work
+随便 suíbiàn | whatever; as you like
+对牛弹琴 duìniú tánqín | "playing the lute to a cow": wasted on the audience | 2
+一箭双雕 yījiàn shuāngdiāo | "one arrow, two eagles": two birds with one stone | 2
+马马虎虎 mǎmǎhūhū | "horse horse tiger tiger": so-so | 2
+井底之蛙 jǐngdǐ zhī wā | a frog at the bottom of a well: someone with a narrow view | 2
+守株待兔 shǒuzhū dàitù | waiting by a stump for another rabbit to run into it | 2
+胸有成竹 xiōng yǒu chéngzhú | "bamboo already in the chest": a plan fully formed before you start | 2
+叶公好龙 yègōng hào lóng | lord ye loved dragons, until a real one came: a professed love that isn't real | 3
+
+[norwegian]
+friluftsliv | "open-air life"
+
+[persian]
+taarof | elaborate ritual politeness
+
+[portuguese]
+saudade | a longing for something absent | 2
+cafuné | running your fingers through someone's hair
+desenrascanço | improvising your way out of a jam
+lusco-fusco | twilight
+
+[portuguese (brazil)]
+gambiarra | a makeshift fix
+
+[russian]
+поме`хи | pomékhi | interference, static
+сигна`л | signál | signal
+тоска` | toská | an aching, restless longing | 2
+гроза` | grozá | thunderstorm
+па`мять | pámyat' | memory
+огонёк | ogonyók | a little flame; a cozy light
+тишина` | tishiná | quiet, silence
+ра`дуга | ráduga | rainbow
+пожа`луйста | pozhálujsta | please; you're welcome
+су`мерки | súmerki | twilight
+бессо`нница | bessónnitsa | insomnia
+мгнове`ние | mgnovénie | an instant
+безмо`лвие | bezmólvie | silence, stillness
+о`ттепель | óttepel' | a thaw (and the khrushchev era)
+вдохнове`ние | vdokhnovénie | inspiration
+мечта` | mechtá | a dream, a cherished hope
+душа` | dushá | soul
+звёзды | zvyózdy | stars
+ру`кописи не горя`т | "manuscripts don't burn" | the master and margarita | 2
+пустота` | pustotá | emptiness
+ве`тер | véter | wind
+навсегда` | navsegdá | forever
+почему`чка | pochemúchka | a child who keeps asking "why?"
+аво`сь | avós' | trusting to luck: maybe it'll work out
+по`шлость | póshlost' | smug, self-satisfied vulgarity (nabokov's favorite untranslatable)
+халту`ра | khaltúra | a slapdash job; work on the side
+зака`т | zakát | sunset
+рассве`т | rassvét | dawn
+мете`ль | metél' | a blizzard
+сугро`б | sugrób | a snowdrift
+подсне`жник | podsnézhnik | a snowdrop
+одува`нчик | oduvánchik | a dandelion
+черёмуха | cheryómukha | bird cherry
+берёза | beryóza | a birch
+самова`р | samovár | a tea urn: "self-boiler"
+да`ча | dácha | a summer house in the country
+ую`т | uyút | coziness
+со`лнце | sólntse | the sun (the л is silent)
+мо`лния | mólniya | lightning; also a zipper
+ра`дость | rádost' | joy
+беспреде`л | bespredél | lawlessness: no limits at all
+спу`тник | spútnik | a fellow traveler; a satellite
+полынья` | polynyá | a patch of open water that stays unfrozen in the ice
+зарни`ца | zarnítsa | summer lightning, far off, with no thunder
+небосво`д | nebosvód | the vault of the sky
+ма`рево | márevo | heat shimmer over a summer field
+листопа`д | listopád | leaf-fall: the weeks the leaves come down
+звездопа`д | zvezdopád | a starfall: a meteor shower
+ла`сточка | lástochka | a swallow; also what you call someone dear
+ве`чность | véchnost' | eternity
+матема`тика | matemátika | mathematics
+теоре`ма | teoréma | a theorem
+доказа`тельство | dokazátel'stvo | a proof
+бесконе`чность | beskonéchnost' | infinity
+произво`дная | proizvódnaya | a derivative
+мно`жество | mnózhestvo | a set; a multitude
+ве`шать лапшу` на у`ши | véshat' lapshú na úshi | "to hang noodles on someone's ears": to string them along | 2
+когда` рак на горе` сви`стнет | kogdá rak na goré svístnet | "when the crayfish whistles on the hill": never | 2
+медве`жья услу`га | medvézh'ya uslúga | "a bear's favor": help that does harm | 2
+ни пу`ха ни пера` | ni púkha ni perá | "neither down nor feather": good luck (the answer is "к чёрту!") | 2
+не в свое`й таре`лке | ne v svoéy tarélke | "not on one's own plate": ill at ease | 2
+ти`ше е`дешь, да`льше бу`дешь | tíshe yédesh', dál'she búdesh' | slower you go, farther you get | 2
+москва` не сра`зу стро`илась | moskvá ne srázu stróilas' | moscow wasn't built in a day | 2
+у`тро ве`чера мудрене`е | útro véchera mudrenéye | the morning is wiser than the evening: sleep on it | 2
+без труда` не вы`ловишь и ры`бку из пруда` | bez trudá ne výlovish' i rýbku iz prudá | without work you won't even pull a fish from a pond | 3
+
+[sanskrit]
+chaturanga | the indian ancestor of chess
+
+[scots]
+dreich | dreary, wet weather
+glaikit | foolish, gawky
+tartle | the hesitation when you've forgotten the name of the person you're introducing
+
+[spanish]
+ojalá | "if only", "god willing" (from arabic)
+sobremesa | the long talk at the table after a meal
+madrugada | the small hours before dawn
+duende | the dark power of art to move you (lorca)
+querencia | the place where you feel most yourself
+ensimismado | lost in thought
+alborada | dawn, or a song at dawn
+atardecer | dusk
+desvelado | unable to sleep
+estrenar | to use or wear something for the first time
+friolero | someone who always feels the cold
+mariposa | butterfly
+luz mala | "evil light", a will-o'-the-wisp of argentine folklore
+¿quién sabe? | who knows? | 2
+el sueño de la razón | "the sleep of reason" (produces monsters: goya) | 2
+olé | bravo
+tertulia | a regular gathering to talk about art or ideas
+merienda | an afternoon snack
+trasnochar | to stay up all night
+empalagoso | too sweet; cloying
+madrugar | to get up early
+aprovechar | to make the most of something
+puente | "bridge": a workday taken off to join a holiday to the weekend
+hablando del rey de roma | "speaking of the king of rome": speak of the devil | 2
+estar en las nubes | "to be in the clouds": daydreaming | 2
+no hay mal que por bien no venga | there's no harm that doesn't bring some good | 3
+camarón que se duerme se lo lleva la corriente | the shrimp that falls asleep is swept off by the current | 3
+
+[swedish]
+lagom | just the right amount
+mångata | the road of moonlight on water
+fika | a break for coffee and something sweet
+smultronställe | "wild strawberry patch": a special place of your own
+tretår | a second refill of coffee
+
+[thai]
+สบาย sabai | comfortable, at ease
+เกรงใจ kreng jai | not wanting to impose on anyone
+สนุก sanuk | fun, which life ought to be
+ไม่เป็นไร mai pen rai | never mind; no worries
+
+[turkish]
+keyif | a pleasant, idle mood
+
+[welsh]
+crwth | an old bowed lyre; in english spelling, a word without a, e, i, o, or u | 2
+cwm | a bowl-shaped hollow at the head of a mountain valley | 2
+cwtch | a cuddle; a snug little cubbyhole
+hwyl | gusto, fervor
+
+[yiddish]
+kvetch | to complain, at length
+schlep | to haul; a tedious trip
+chutzpah | nerve, audacity
+mensch | a decent, honorable person
+kibitzer | an onlooker who offers unwanted advice, especially at cards or chess
+verklempt | too choked up to speak

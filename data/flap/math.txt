@@ -1,0 +1,159 @@
+# the equations on the flap board, one per line:
+#
+#   tex | what it is
+#
+# end a line with | 2 to make it turn up about half as often, or | 3 for rare (long or hard ones).
+# no number means common. lines starting with # are notes and are skipped.
+#
+# meanings, rarity, and taking a line out work as soon as this file changes. a new equation, or a
+# change to one's tex, also needs typesetting: run  npm run tex  (it rewrites js/scenes/tex.js) and
+# commit that too. until then the board just leaves the new one out.
+# scripts/check-math.py checks the ones that can be checked by arithmetic.
+
+# the first board
+e^{i\pi}+1=0 | euler's identity
+\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6} | the basel problem, solved by euler in 1734
+\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi} | the gaussian integral
+\varphi=\frac{1+\sqrt{5}}{2} | the golden ratio
+V-E+F=2 | euler's formula for polyhedra: vertices, edges, faces
+\zeta(s)=\sum_{n\ge 1}n^{-s} | the riemann zeta function
+\aleph_0<2^{\aleph_0} | cantor's theorem: there are more reals than naturals
+\left(1+\frac{1}{n}\right)^{n}\to e | e as a limit, from compound interest
+n!\sim\sqrt{2\pi n}\left(\frac{n}{e}\right)^{n} | stirling's approximation | 2
+x_{n+1}=r\,x_n(1-x_n) | the logistic map, a road to chaos
+\oint_{\gamma}f(z)\,dz=0 | cauchy's integral theorem
+\frac{\partial u}{\partial t}=\Delta u | the heat equation
+\nabla\cdot\mathbf{B}=0 | gauss's law for magnetism: no magnetic monopoles
+P(A\mid B)=\frac{P(B\mid A)\,P(A)}{P(B)} | bayes' theorem
+\det(AB)=\det A\,\det B | the determinant is multiplicative
+\operatorname{Var}X=\mathbb{E}[X^2]-\mu^2 | variance as a difference of moments
+\sqrt{2}\notin\mathbb{Q} | the square root of 2 is irrational
+\forall\varepsilon>0\;\exists\delta>0 | how every epsilon-delta proof begins
+|\mathbb{R}|>|\mathbb{N}| | the real numbers are uncountable
+\ker\varphi\trianglelefteq G | the kernel of a homomorphism is a normal subgroup
+0.\overline{9}=1 | 0.999… repeating is exactly 1
+e^{x}=\sum_{k\ge 0}\frac{x^k}{k!} | the power series for e^x
+\binom{n}{k}=\frac{n!}{k!\,(n-k)!} | n choose k
+\hat{f}(\xi)=\int f(x)\,e^{-2\pi i x\xi}\,dx | the fourier transform | 2
+1729=1^3+12^3=9^3+10^3 | hardy and ramanujan's taxicab number
+\sin^2\theta+\cos^2\theta=1 | the pythagorean identity
+a^2+b^2=c^2 | pythagoras' theorem
+\pi(x)\sim\frac{x}{\ln x} | the prime number theorem
+\lim_{n\to\infty}\frac{F_{n+1}}{F_n}=\varphi | ratios of fibonacci numbers tend to the golden ratio
+i^2=-1 | the imaginary unit
+\mathbb{E}[X+Y]=\mathbb{E}[X]+\mathbb{E}[Y] | linearity of expectation
+p\Rightarrow q | if p, then q
+\Pr[\text{cross}]=\frac{2\ell}{\pi d} | buffon's needle (see pi)
+\sum_{k=0}^{n}\binom{n}{k}=2^n | each row of pascal's triangle sums to a power of 2
+x\mapsto x^2 | a function: squaring
+\chi(S^2)=2 | the euler characteristic of the sphere
+
+# series and constants
+1-\frac{1}{3}+\frac{1}{5}-\frac{1}{7}+\cdots=\frac{\pi}{4} | the leibniz series for π
+\frac{\pi}{2}=\prod_{n=1}^{\infty}\frac{4n^2}{4n^2-1} | the wallis product, 1656 | 2
+\frac{\pi}{4}=4\arctan\frac{1}{5}-\arctan\frac{1}{239} | machin's formula: π to 100 digits by hand, 1706 | 2
+\frac{1}{\pi}=\frac{2\sqrt{2}}{9801}\sum_{k=0}^{\infty}\frac{(4k)!\,(1103+26390k)}{(k!)^4\,396^{4k}} | ramanujan's series for 1/π: eight more digits per term | 3
+\int_0^1 x^{-x}\,dx=\sum_{n=1}^{\infty}n^{-n} | the sophomore's dream (johann bernoulli, 1697) | 2
+\sum_{n=1}^{\infty}\frac{1}{n}=\infty | the harmonic series diverges, very slowly
+1+2+\cdots+n=\frac{n(n+1)}{2} | gauss's schoolroom sum
+\zeta(s)=\prod_{p}\frac{1}{1-p^{-s}} | the euler product: zeta knows the primes | 2
+\zeta(-1)=-\tfrac{1}{12} | the honest version of 1 + 2 + 3 + ⋯ = −1/12 | 2
+\operatorname{Re}\rho=\tfrac{1}{2} | the riemann hypothesis (unproven): every nontrivial zero sits on the critical line (see zeta) | 2
+\gamma=\lim_{n\to\infty}\Big(\sum_{k=1}^{n}\frac{1}{k}-\ln n\Big) | the euler-mascheroni constant, 0.5772…, not known to be irrational | 3
+\Gamma(n)=(n-1)! | the gamma function extends the factorial
+\Gamma\big(\tfrac{1}{2}\big)=\sqrt{\pi} | half a factorial, and π turns up
+e^{\pi}>\pi^{e} | true: 23.14… against 22.46…
+e^{\pi\sqrt{163}}\approx 640320^3+744 | ramanujan's constant: within a trillionth of an integer | 3
+\varphi=1+\cfrac{1}{1+\cfrac{1}{1+\cdots}} | the golden ratio, the simplest continued fraction | 2
+F_n=\frac{\varphi^n-\psi^n}{\sqrt{5}} | binet's formula for the fibonacci numbers | 2
+\delta\approx 4.6692 | feigenbaum's constant: period doublings come faster by this ratio
+z_{n+1}=z_n^2+c | the mandelbrot iteration
+x_{n+1}=x_n-\frac{f(x_n)}{f'(x_n)} | newton's method
+f(x)=\sum_{n\ge 0}\frac{f^{(n)}(a)}{n!}(x-a)^n | taylor series | 2
+e^{i\theta}=\cos\theta+i\sin\theta | euler's formula
+(\cos\theta+i\sin\theta)^n=\cos n\theta+i\sin n\theta | de moivre's formula | 2
+
+# number theory
+a^{p}\equiv a\pmod{p} | fermat's little theorem
+a^{\varphi(n)}\equiv 1\pmod{n} | euler's theorem, when a and n share no factor
+(p-1)!\equiv -1\pmod{p} | wilson's theorem: true exactly when p is prime
+x^n+y^n=z^n,\;n>2 | fermat's last theorem: no solutions in positive integers (wiles, 1995)
+\gcd(a,b)=ax+by | bézout: the gcd is a combination of the two
+p_1p_2\cdots p_n+1 | euclid's proof that the primes never run out
+2n=p+q | goldbach's conjecture (unproven): every even number past 2 is a sum of two primes
+n\mapsto\begin{cases}n/2\\3n+1\end{cases} | the collatz map (halve if even, else 3n + 1). does every start reach 1? unproven | 2
+\sum_{d\mid n}\varphi(d)=n | gauss: the totients of the divisors add up to n | 2
+\sum_{d\mid n}\mu(d)=[n=1] | the möbius function sums to zero over divisors, except at 1 | 2
+n=a^2+b^2+c^2+d^2 | lagrange: every whole number is a sum of four squares
+x^2-2y^2=1 | pell's equation; its solutions close in on √2
+27^5+84^5+110^5+133^5=144^5 | the counterexample to euler's sum of powers conjecture (lander and parkin, 1966) | 2
+2^{2^5}+1=641\times6700417 | euler: 2³² + 1, which fermat took for a prime, isn't | 2
+142857\times7=999999 | the repeating block of 1/7
+7641-1467=6174 | kaprekar's constant: sort the digits, subtract, repeat
+R(3,3)=6 | ramsey: among six people, three are mutual friends or mutual strangers
+
+# algebra and geometry
+A\mathbf{v}=\lambda\mathbf{v} | an eigenvector, stretched by λ (see eigen)
+\dim\ker T+\operatorname{rank}T=\dim V | rank-nullity
+p_A(A)=0 | cayley-hamilton: a matrix satisfies its own characteristic polynomial
+A=Q\Lambda Q^{\mathsf T} | the spectral theorem, for a real symmetric matrix
+|\langle u,v\rangle|\le\|u\|\,\|v\| | the cauchy-schwarz inequality
+|x+y|\le|x|+|y| | the triangle inequality
+\frac{a+b}{2}\ge\sqrt{ab} | am-gm, for a, b ≥ 0
+|H|\mid|G| | lagrange: a subgroup's order divides the group's
+G/\ker\varphi\cong\operatorname{im}\varphi | the first isomorphism theorem
+|X/G|=\frac{1}{|G|}\sum_{g\in G}|X^g| | burnside's lemma: count orbits by averaging fixed points | 2
+\omega+1\ne 1+\omega | ordinal addition doesn't commute: 1 + ω is just ω
+\aleph_0+1=\aleph_0 | hilbert's hotel always has room
+R=\{x : x\notin x\} | russell's paradox: is R in R?
+\mathrm{P}\overset{?}{=}\mathrm{NP} | the million-dollar question in computer science
+1+1=2 | whitehead and russell's principia mathematica gets here after hundreds of pages
+A=i+\frac{b}{2}-1 | pick's theorem: a lattice polygon's area from its interior and boundary points
+A=\sqrt{s(s-a)(s-b)(s-c)} | heron's formula for a triangle's area
+c^2=a^2+b^2-2ab\cos C | the law of cosines
+V=\tfrac{4}{3}\pi r^3 | the volume of a ball (archimedes asked for a sphere and cylinder on his tomb)
+\int_M K\,dA=2\pi\chi(M) | gauss-bonnet: total curvature is topology | 2
+\sum_{v}\deg v=2|E| | the handshake lemma
+\chi(G)\le 4 | the four color theorem, for planar maps (appel and haken, 1976, by computer)
+
+# calculus and analysis
+\int_a^b f'(x)\,dx=f(b)-f(a) | the fundamental theorem of calculus
+\int_{\partial\Omega}\omega=\int_{\Omega}d\omega | stokes' theorem, all of it at once | 2
+\iiint_V\nabla\cdot\mathbf{F}\,dV=\iint_{\partial V}\mathbf{F}\cdot d\mathbf{S} | the divergence theorem | 3
+\oint_\gamma f\,dz=2\pi i\sum_k\operatorname{Res}(f,a_k) | the residue theorem | 2
+f(a)=\frac{1}{2\pi i}\oint_\gamma\frac{f(z)}{z-a}\,dz | cauchy's integral formula | 2
+\int\delta(x)f(x)\,dx=f(0) | the dirac delta
+f(x)=\sum_{n\in\mathbb{Z}}c_n e^{inx} | a fourier series (see fourier)
+\sum_n|c_n|^2=\frac{1}{2\pi}\int_{-\pi}^{\pi}|f|^2 | parseval: energy is the same in either picture | 2
+\frac{\partial L}{\partial q}-\frac{d}{dt}\frac{\partial L}{\partial\dot{q}}=0 | the euler-lagrange equation | 3
+
+# probability, statistics, and markets
+P(\text{win}\mid\text{switch})=\tfrac{2}{3} | monty hall
+1-\prod_{k=0}^{22}\frac{365-k}{365}>\frac{1}{2} | the birthday paradox: 23 people are enough | 2
+\frac{\bar{X}_n-\mu}{\sigma/\sqrt{n}}\xrightarrow{d}N(0,1) | the central limit theorem | 2
+\bar{X}_n\xrightarrow{\text{a.s.}}\mu | the strong law of large numbers
+P(|X-\mu|\ge k\sigma)\le\frac{1}{k^2} | chebyshev's inequality
+P(X\ge a)\le\frac{\mathbb{E}[X]}{a} | markov's inequality, for X ≥ 0
+f(x)=\frac{1}{\sigma\sqrt{2\pi}}e^{-\frac{(x-\mu)^2}{2\sigma^2}} | the normal distribution (see galton) | 2
+\mathbb{E}[X]=\sum_x x\,P(X=x) | expected value
+f^{*}=p-\frac{q}{b} | the kelly criterion: the share of your bankroll to bet at odds b to 1
+H(X)=-\sum_i p_i\log_2 p_i | shannon entropy, in bits
+D_n=n!\sum_{k=0}^{n}\frac{(-1)^k}{k!} | derangements: shuffles where nothing stays put (about n!/e) | 2
+C_n=\frac{1}{n+1}\binom{2n}{n} | the catalan numbers
+\binom{52}{5}=2{,}598{,}960 | the number of five-card poker hands
+52!\approx 8.07\times10^{67} | ways to order a deck: a fair shuffle is almost surely a first
+10^{120} | the shannon number: a rough count of possible chess games
+dS_t=\mu S_t\,dt+\sigma S_t\,dW_t | geometric brownian motion: a stock price, in the simplest model | 2
+(dW_t)^2=dt | itô calculus in one line
+\frac{\partial V}{\partial t}+\tfrac{1}{2}\sigma^2S^2\frac{\partial^2V}{\partial S^2}+rS\frac{\partial V}{\partial S}-rV=0 | the black-scholes equation | 3
+V(s)=\max_a\Big[r(s,a)+\gamma\sum_{s'}P(s'\mid s,a)\,V(s')\Big] | the bellman equation | 3
+
+# physics
+E=mc^2 | mass-energy equivalence
+F=ma | newton's second law
+i\hbar\frac{\partial\psi}{\partial t}=\hat{H}\psi | the schrödinger equation | 2
+\sigma_x\sigma_p\ge\frac{\hbar}{2} | the uncertainty principle
+\nabla\cdot\mathbf{E}=\frac{\rho}{\varepsilon_0} | gauss's law
+\nabla\times\mathbf{E}=-\frac{\partial\mathbf{B}}{\partial t} | faraday's law
+\frac{\partial^2u}{\partial t^2}=c^2\nabla^2u | the wave equation
+S=k_B\ln W | boltzmann's entropy, carved on his grave

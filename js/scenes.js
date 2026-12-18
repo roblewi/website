@@ -485,7 +485,8 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
     left: {}, recent: {},
     items(kind) {
       if (kind === "tex") { if (!this.T && texs().length) this.T = TEXS.map((m) => ({ k: m.tex, t: m.t || 1, M: m })); return this.T || []; }
-      return (this.W = this.W || (window.RLFlap || []).map(([k, , t]) => ({ k, t: t || 1, n: clusters(k).length })));
+      if (!this.W && window.RLFlap && window.RLFlap.length) this.W = window.RLFlap.map(([k, , t]) => ({ k, t: t || 1, n: clusters(k).length }));
+      return this.W || [];
     },
     load(kind, items) {
       let saved = null; try { saved = JSON.parse(localStorage.getItem("flap-deck-" + kind)); } catch (e) {}
@@ -515,11 +516,46 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       return it;
     },
   };
+  // every word the board has put up, kept for /words (localStorage "flap-seen"). read fresh on each add,
+  // so another tab, or /words itself, can't be overwritten. visitors from before this was kept start
+  // with the last 150 their deck remembers
+  const SEEN = window.RLFlapSeen = {
+    all() {
+      let v = null; try { v = JSON.parse(RLStore.get("flap-seen")); } catch (e) {}
+      if (!Array.isArray(v)) { let d = null; try { d = JSON.parse(RLStore.get("flap-deck-words")); } catch (e) {} v = d && Array.isArray(d.recent) ? d.recent : []; }
+      const on = new Set((window.RLFlap || []).map((e) => e[0]));
+      return new Set(v.filter((k) => typeof k === "string" && on.has(k)));
+    },
+    add(k) {
+      if (!k || !(window.RLFlap || []).some((e) => e[0] === k)) return;
+      const s = this.all(); if (s.has(k) && RLStore.get("flap-seen")) return;
+      s.add(k); RLStore.set("flap-seen", JSON.stringify([...s]));
+      if (s.size >= 100 && window.RLAch) RLAch.unlock("board");
+      window.dispatchEvent(new CustomEvent("rl-flapseen", { detail: k }));
+    },
+  };
   // math entries are typeset (mathjax, at build time, js/scenes/tex.js) and shown across a run of blank tiles.
   // glyph outlines are stored once (RLTeXGlyphs); each formula's svg gets the ones it uses put back in
   // tex.js arrives after the page has loaded (registry.js lists it as flap's extra); until then, words only
   let TEXS = [];
-  const texs = () => { if (!TEXS.length && window.RLTeX) TEXS = window.RLTeX.map((m) => ({ ...m, img: null })); return TEXS; };
+  // data/flap/math.txt decides which typeset formulas are on and what they say; one it lists that
+  // tex.js hasn't typeset yet waits for the next build
+  const texs = () => {
+    if (!TEXS.length && window.RLTeX) {
+      const L = window.RLFlapMath, by = new Map(window.RLTeX.map((m) => [m.tex, m]));
+      TEXS = L ? L.filter(([k]) => by.has(k)).map(([k, g, t]) => ({ ...by.get(k), g, t, img: null })) : window.RLTeX.map((m) => ({ ...m, img: null }));
+    }
+    return TEXS;
+  };
+  // the word lists arrive a moment after the page (js/flapwords.js): start over with them, and if
+  // the board is up, let a few rows clatter in
+  window.addEventListener("rl-flapwords", () => {
+    DECK.W = null; DECK.T = null; TEXS = [];
+    if (!flap.grid || document.documentElement.dataset.bg !== "flap") return;
+    const still = document.documentElement.classList.contains("still");
+    for (let r = 0; r < flap.rows; r++) if (!flap.grid[r].some((c) => c.to !== " ") && rnd() < 0.42) flap.place(r, still);
+    if (still) flap.draw(100);
+  });
   function texImg(m, col) {
     if (m.img && m.col === col) return m.img;
     if (!m.full) {
@@ -595,10 +631,11 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         word = " ".repeat(span);
         this.shiny[r] = null;
       } else {
-        if (forced) word = forced.slice(0, this.cols);
+        if (forced) { word = forced.slice(0, this.cols); SEEN.add(word); }
         else {
           const w = DECK.draw("words", (i) => i.n <= this.cols && !onBoard.has(i.k));   // whole words only on a narrow board
           word = w ? w.k : "";
+          if (w) SEEN.add(w.k);
         }
         const n = clusters(word).length;
         off = (rnd() * Math.max(1, this.cols - n)) | 0;

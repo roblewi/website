@@ -118,13 +118,13 @@ test("favorites persist and the picker keeps keyboard focus", async () => {
 test("explore hides the page, Esc brings it back, and focus returns where it was", async () => {
   const t = await open(env, "/?bg=flap");
   await settle(t.page, 500);
-  const link = t.page.locator(".explore-link a");
+  const link = t.page.locator(".explore-link [data-explore]");
   await link.focus(); await t.page.keyboard.press("Enter"); await settle(t.page, 200);
   assert.ok(await t.page.evaluate(() => document.documentElement.classList.contains("exploring")));
   assert.equal(await t.page.evaluate(() => document.activeElement.className), "pk-back");
   await t.page.keyboard.press("Escape"); await settle(t.page, 200);
   assert.ok(!(await t.page.evaluate(() => document.documentElement.classList.contains("exploring"))));
-  assert.ok(await t.page.evaluate(() => document.activeElement && document.activeElement.matches(".explore-link a")), "focus should return to the explore link");
+  assert.ok(await t.page.evaluate(() => document.activeElement && document.activeElement.matches(".explore-link [data-explore]")), "focus should return to the explore link");
   assert.deepEqual(t.errors, []);
   await t.close();
 });

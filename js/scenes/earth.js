@@ -2,7 +2,7 @@
  * earth: the earth right now. the day/night terminator and the twilight bands are worked out
  * from the current time (solar declination and the equation of time), so the dark side is where
  * it is night at this moment; city lights come on there. the side panel lists where the sun is
- * rising and setting now. drag or flick to turn the globe (it keeps spinning and slows down), wheel or pinch to zoom with the page put away (or the +/− bottom right); hover or tap a city for its name; it sits still otherwise and repaints every 20 s. coastlines: natural earth 1:110m land,
+ * rising and setting now. drag or flick to turn the globe (it keeps spinning and slows down), wheel or pinch to zoom with the page put away (or the +/− bottom right); hover or tap a city for its name, or click a name in the side lists to turn the globe to it; it sits still otherwise and repaints every 20 s. coastlines: natural earth 1:110m land,
  * simplified (public domain).
  *
  * visitors can add their own city ("add your city", bottom right). the box only accepts a place
@@ -259,7 +259,7 @@ const CITIES = [
       const rising = [], setting = [], S2 = sun(new Date(now.getTime() + 6e5)), hits = [];
       for (const [name, lat, lon] of CITIES) {
         const e = elev(lat, lon, S), [a, b, v] = this.proj(lat, lon);
-        if (Math.abs(e + 0.8) < 4) (elev(lat, lon, S2) > e ? rising : setting).push([Math.abs(e + 0.8), name]);
+        if (Math.abs(e + 0.8) < 4) (elev(lat, lon, S2) > e ? rising : setting).push([Math.abs(e + 0.8), name, lat, lon]);
         if (v <= 0.05) continue;
         hits.push([a, b, name, "255,214,120", null]);
         if (e < -4) {
@@ -291,6 +291,17 @@ const CITIES = [
           x.globalAlpha = 1;
         }
       }
+      // a city picked from the lists in the gutters: a ring and its name while the globe turns to it, and a few seconds after
+      const P = this.picked;
+      if (P && (P.t === null ? this.stillNow : t - P.t < 5)) {
+        const [a, b, v] = this.proj(P.lat, P.lon), al = P.t === null ? 1 : Math.min(1, (5 - (t - P.t)) / 1.5);
+        if (v > 0.05) {
+          const tw = x.measureText(P.name).width, lx0 = a + 12 + tw + 8 > w ? a - 16 - tw : a + 8;
+          x.globalAlpha = al; x.strokeStyle = `rgba(${P.rgb},0.9)`; x.lineWidth = 1; x.beginPath(); x.arc(a, b, 6, 0, 7); x.stroke();
+          x.fillStyle = "rgba(4,7,13,0.72)"; x.fillRect(lx0, b - 9, tw + 8, 16);
+          x.fillStyle = `rgb(${P.rgb})`; x.fillText(P.name, lx0 + 4, b + 3); x.globalAlpha = 1;
+        }
+      } else this.picked = null;
       // the city under the pointer (or a tap) gets its name; visitors' cities win ties
       if (this.hover && !this.drag && !this.spin) {
         let best = null, bd = this.hover.touch ? 22 : 12;
@@ -311,12 +322,20 @@ const CITIES = [
       x.fillText(now.toISOString().slice(11, 16) + " utc", lx, top);
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(200,215,235,0.55)";
       x.fillText(`sun overhead at ${fmtDeg(S.lat, "n", "s")}, ${fmtDeg(S.lon, "e", "w")}`, lx, top + fs * 1.8);
+      // every city named in the gutters is a link: picking one turns the globe to it (see pickList)
+      this.rows = [];
+      const row = (name, lat, lon, rgb, ax, ay) => {
+        const tw = x.measureText(name).width, x0 = x.textAlign === "right" ? ax - tw : ax;
+        this.rows.push({ x0: x0 - 4, x1: x0 + tw + 4, y0: ay - fs, y1: ay + fs * 0.45, name, lat, lon, rgb });
+        x.fillText(name, ax, ay);
+      };
       const list = (L, title, y) => {
         x.fillStyle = "#ffcf6e"; x.fillText(title, lx, y);
         x.fillStyle = "rgba(220,228,240,0.7)";
-        const names = L.sort((a, b) => a[0] - b[0]).slice(0, this.wide ? 6 : 3).map((v) => v[1]);
-        (names.length ? names : ["nowhere on my list"]).forEach((n, i) => x.fillText(n, lx + fs, y + (i + 1) * fs * 1.5));
-        return y + (Math.max(1, names.length) + 2) * fs * 1.5;
+        const top = L.sort((a, b) => a[0] - b[0]).slice(0, this.wide ? 6 : 3);
+        if (!top.length) x.fillText("nowhere on my list", lx + fs, y + fs * 1.5);
+        top.forEach((v, i) => row(v[1], v[2], v[3], "255,214,120", lx + fs, y + (i + 1) * fs * 1.5));
+        return y + (Math.max(1, top.length) + 2) * fs * 1.5;
       };
       const y = list(rising, "sunrise now", top + fs * 4.5);
       list(setting, "sunset now", y);
@@ -325,7 +344,7 @@ const CITIES = [
         const rx = w - Math.max(14, w * 0.02); x.textAlign = "right";
         x.fillStyle = `rgb(${GUEST})`; x.fillText(this.guests.length === 1 ? "1 city added by visitors" : `${this.guests.length} cities added by visitors`, rx, top + fs * 4.5);
         x.fillStyle = "rgba(220,228,240,0.7)";
-        this.guests.slice(0, 8).forEach((g, i) => x.fillText(place(g) + (g.by && g.by[0] ? " · " + g.by[0] : ""), rx, top + fs * 4.5 + (i + 1) * fs * 1.5));
+        this.guests.slice(0, 8).forEach((g, i) => row(place(g) + (g.by && g.by[0] ? " · " + g.by[0] : ""), g.lat, g.lon, GUEST.join(","), rx, top + fs * 4.5 + (i + 1) * fs * 1.5));
         x.textAlign = "left";
       }
     },
@@ -388,12 +407,22 @@ const CITIES = [
       this.spin = null; this.aim = { lam: c.lon, phi: Math.max(-60, Math.min(60, c.lat)) };
       if (document.documentElement.classList.contains("still")) { this.lam = this.aim.lam; this.phi = this.aim.phi; this.aim = null; this.still(); }
     },
+    rowAt(sx, sy) { return (this.rows || []).find((R) => sx >= R.x0 && sx <= R.x1 && sy >= R.y0 && sy <= R.y1) || null; },
+    pickList(R) {                                        // a name in a gutter list: turn the globe to it
+      this.spin = null; this.aim = { lam: R.lon, phi: Math.max(-60, Math.min(60, R.lat)) };
+      const still = document.documentElement.classList.contains("still");
+      this.picked = { name: R.name.split(" · ")[0], lat: R.lat, lon: R.lon, rgb: R.rgb, t: still ? null : this.lastT || 0 };
+      if (still) { this.lam = this.aim.lam; this.phi = this.aim.phi; this.aim = null; this.still(); }
+    },
     frame(t) { this.draw(t, new Date()); },
     still() { this.dirty = true; this.stillNow = true; this.draw(0, new Date()); this.stillNow = false; },
   };
   window.addEventListener("pointerdown", (e) => {
     const r = document.documentElement;
-    if (r.dataset.bg !== NAME || r.classList.contains("still") || e.target.closest("a,button,input,textarea,select,label,.scene-ctl,.panel,header")) return;
+    if (r.dataset.bg !== NAME || e.target.closest("a,button,input,textarea,select,label,.scene-ctl,.panel,header")) return;
+    const R = scene.rowAt(RLX(e), RLY(e));
+    if (R) { e.preventDefault(); scene.pickList(R); return; }
+    if (r.classList.contains("still")) return;
     scene.spin = null;
     scene.drag = { x: RLX(e), y: RLY(e), lam: scene.lam, phi: scene.phi, hist: [[performance.now(), RLX(e), RLY(e)]], t0: performance.now(), far: 0, touch: e.pointerType === "touch" };
   });
@@ -416,9 +445,11 @@ const CITIES = [
   const SKIP = "a,button,input,textarea,select,label,.scene-ctl,.panel,header";
   function hoverAt(e) {
     const r = document.documentElement;
-    if (r.dataset.bg !== NAME) return;
+    if (r.dataset.bg !== NAME) { if (scene.overRow) { scene.overRow = false; r.style.cursor = ""; } return; }
     const over = !e.target.closest || !e.target.closest(SKIP);
     const was = scene.hover; scene.hover = over ? { x: RLX(e), y: RLY(e), touch: e.pointerType === "touch" } : null;
+    const link = !!(over && scene.rowAt(RLX(e), RLY(e)));
+    if (link !== !!scene.overRow) { scene.overRow = link; r.style.cursor = link ? "pointer" : ""; }
     if (r.classList.contains("still") && (was || scene.hover) && scene.x) scene.still();
   }
   window.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") hoverAt(e); }, { passive: true });

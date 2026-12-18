@@ -45,7 +45,7 @@
     { name: "strata", group: "fields", hint: "gases settling by weight", files: ["/js/scenes/strata.js?v=7"] },
     { name: "life", group: "fields", hint: "conway's game of life" },
     { name: "thermal", group: "fields", hint: "a thermal camera on a smeared signal" },
-    { name: "earth", group: "fields", hint: "the earth right now, lit by the sun, with cities visitors have added", files: ["/js/scenes/earth.js?v=15"] },
+    { name: "earth", group: "fields", hint: "the earth right now, lit by the sun, with cities visitors have added", files: ["/js/scenes/earth.js?v=16"] },
     // previews: only by ?bg= link, never in the picker or the b key
     { name: "palimpsest", group: "words", hint: "earlier drafts under the text", preview: true, files: ["/js/scenes/palimpsest.js?v=3"] },
     { name: "palimpsest-a", group: "words", hint: "a study for palimpsest", preview: true, files: ["/js/scenes/palimpsest-studies.js?v=2"] },

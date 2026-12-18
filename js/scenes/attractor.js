@@ -6,8 +6,8 @@
  * scratch several times a second, so nothing smears and the shape can move:
  *
  *   birth  the map is scaled by s, which climbs from 0 to 1. at s = 0 everything maps to one
- *          point; as s grows that point splits (period doubling), opens into closed rings,
- *          and breaks into the chaotic filaments: the attractor is born out of a single point
+ *          point; as s grows that point either splits in two (when ab > 0) or opens into a small
+ *          ring (when ab < 0), and then breaks into the chaotic filaments: the attractor is born out of a single point
  *          the way the math says it is. death runs the same road backwards.
  *   life   a, b, c, d drift along a slow lissajous path, and the pointer leans on them a
  *          little, so the filaments fold and slide. the whole drift range is vetted chaotic.

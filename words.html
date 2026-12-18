@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-page="words">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>words · robert lewison</title>
+  <meta name="description" content="the words and phrases on robert lewison's split-flap board, in english and a couple dozen other languages, with what each one means.">
+  <link rel="canonical" href="https://roblewi.com/words">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="words · robert lewison">
+  <meta property="og:description" content="the words and phrases on robert lewison's split-flap board, in english and a couple dozen other languages, with what each one means.">
+  <meta property="og:url" content="https://roblewi.com/words">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=55">
+</head>
+<body data-glitch="words|слова|logophile">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/">home</a>
+      <a href="/about">about</a>
+      <a href="/projects">projects</a>
+      <a href="/contact">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main">
+
+  <section class="panel words-head" style="margin-top:1rem">
+    <h1 class="glitch" data-text="words">words</h1>
+    <p class="lede">what the flap board has turned up for you, and what it means.</p>
+    <p class="meta" id="words-count"></p>
+    <div id="words-today" class="words-today"></div>
+  </section>
+
+  <section class="panel words-panel" aria-label="the words">
+    <div class="words-tools">
+      <div id="words-langs" class="words-langs" role="group" aria-label="language"></div>
+      <input id="words-q" type="search" placeholder="search" aria-label="search the words" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="words-list"></div>
+    <noscript><p class="meta">this list is built from the board's own word list, which needs javascript.</p></noscript>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>admire!</a> · <a href="/contact#suggestions">suggestions?</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=3"></script>
+  <script src="js/scenes.js?v=55"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=9"></script>
+  <script src="js/scenes/registry.js?v=18"></script>
+  <script src="js/glitch.js?v=51"></script>
+  <script src="js/picker.js?v=15"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=7"></script>
+  <script src="js/eggs.js?v=11"></script>
+  <script src="js/ach.js?v=31"></script>
+  <script src="js/sound.js?v=14"></script>
+  <script src="js/words.js?v=1"></script>
+  <script src="/js/stats.js?v=3" defer></script>
+</body>
+</html>

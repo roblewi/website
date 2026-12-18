@@ -5,7 +5,7 @@ import { serve } from "../scripts/serve.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-export const PAGES = ["/", "/about", "/projects", "/contact", "/privacy", "/achievements", "/prompt-injection", "/writing", "/behind-the-site", "/probability", "/math-router"];
+export const PAGES = ["/", "/about", "/projects", "/contact", "/privacy", "/achievements", "/prompt-injection", "/writing", "/words", "/behind-the-site", "/probability", "/math-router"];
 
 export async function start() {
   const server = await serve(0);

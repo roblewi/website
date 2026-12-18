@@ -21,7 +21,7 @@
   <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="theme-color" content="#07060a">
-  <link rel="stylesheet" href="css/style.css?v=54">
+  <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body data-glitch="canvas|registry|30 fps">
   <a class="skip" href="#main">skip to content</a>
@@ -62,7 +62,7 @@
       <li><b>foucault</b>: the exact small-swing solution in the earth's rotating frame, coriolis term included, so the swing turns at 360°·sin φ per sidereal day at your latitude (<a href="https://github.com/roblewi/website/blob/main/js/scenes/foucault.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/foucault.js</code></a>).</li>
       <li><b>zeta</b>: ζ(½ + it) computed live by euler–maclaurin summation, climbing to t = 1000 past 649 zeros; a corner button steps off the line to σ = 0.7 or 0.3 (<a href="https://github.com/roblewi/website/blob/main/js/scenes/zeta.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/zeta.js</code></a>).</li>
       <li><b>penrose</b>: an endless zoom that is the tiling's own deflation rule. every rhomb splits into robinson triangles scaled by the golden ratio, so the view grows by φ and looks the same, never identical (<a href="https://github.com/roblewi/website/blob/main/js/scenes/penrose.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/penrose.js</code></a>).</li>
-      <li><b>attractor</b>: up to 1.4 million points stepped through a clifford map on the gpu each frame (transform feedback into a one-channel float density buffer). each attractor is born from a single point as its scale climbs through period doubling (<a href="https://github.com/roblewi/website/blob/main/js/scenes/attractor.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/attractor.js</code></a>).</li>
+      <li><b>attractor</b>: up to 1.4 million points stepped through a clifford map on the gpu each frame (transform feedback into a one-channel float density buffer). each attractor is born from a single point as its scale climbs: the point splits in two or opens into a small ring, depending on the parameters, and then breaks up into chaos (<a href="https://github.com/roblewi/website/blob/main/js/scenes/attractor.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/attractor.js</code></a>).</li>
       <li><b>shuffle</b>: riffle shuffles modeled the way hands do them (gilbert–shannon–reeds), the rising sequences counted, then eight perfect faro shuffles that return the deck to new-deck order (<a href="https://github.com/roblewi/website/blob/main/js/scenes/shuffle.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/shuffle.js</code></a>).</li>
       <li><b>pi</b>: seven ways. buffon's needles (or noodles, bent at random: any curve crosses the seams as often on average as a straight needle of its length), archimedes' polygons, galperin's colliding blocks, coprime pairs drawn up to a million, a rolling wheel, the gauss–legendre agm in bigint arithmetic (the correct digits double each step), and the whole-number points inside a circle (<a href="https://github.com/roblewi/website/blob/main/js/scenes/pi.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/pi.js</code></a>).</li>
       <li><b>ruin</b>: sixty bankrolls on a single-zero wheel, the tally set against the gambler's-ruin formula (<a href="https://github.com/roblewi/website/blob/main/js/scenes/ruin.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/ruin.js</code></a>).</li>
@@ -85,7 +85,7 @@
 
   <section class="panel">
     <h2>sound</h2>
-    <p>there are no audio files. everything is made live with the web audio api in <a href="https://github.com/roblewi/website/blob/main/js/sound.js" target="_blank" rel="noopener noreferrer"><code>js/sound.js</code></a>. each background has a voice that watches its scene's state from one frame to the next and plays what happens there: the clatter of the flap board, the knight's tour as a melody, the attractor's period doubling, a fourier shape heard as its own harmonics. a couple of scenes (tonnetz, pendulums) know their sound best and play it themselves through the same kit.</p>
+    <p>there are no audio files. everything is made live with the web audio api in <a href="https://github.com/roblewi/website/blob/main/js/sound.js" target="_blank" rel="noopener noreferrer"><code>js/sound.js</code></a>. each background has a voice that watches its scene's state from one frame to the next and plays what happens there: the clatter of the flap board, the knight's tour as a melody, an attractor being born from a point, a fourier shape heard as its own harmonics. a couple of scenes (tonnetz, pendulums) know their sound best and play it themselves through the same kit.</p>
     <p>sound starts off on every page load, since browsers block audio until a click anyway. each voice plays into its own bus, which fades out and is torn down when the background changes. nothing plays while motion is off or the tab is hidden.</p>
   </section>
 
@@ -127,18 +127,18 @@
   <p class="explore-link"><a href="#" data-explore>admire!</a> · <a href="/contact#suggestions">suggestions?</a></p>
   </main>
   <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
-  <script src="js/flapwords.js?v=2"></script>
-  <script src="js/scenes.js?v=54"></script>
+  <script src="js/flapwords.js?v=3"></script>
+  <script src="js/scenes.js?v=55"></script>
   <script src="js/flow.js?v=33"></script>
   <script src="js/scenes/attractor.js?v=9"></script>
-  <script src="js/scenes/registry.js?v=18"></script>
+  <script src="js/scenes/registry.js?v=19"></script>
   <script src="js/glitch.js?v=51"></script>
   <script src="js/picker.js?v=15"></script>
   <script src="js/melt.js?v=33"></script>
-  <script src="js/gloss.js?v=6"></script>
+  <script src="js/gloss.js?v=7"></script>
   <script src="js/eggs.js?v=11"></script>
-  <script src="js/ach.js?v=30"></script>
-  <script src="js/sound.js?v=13"></script>
+  <script src="js/ach.js?v=31"></script>
+  <script src="js/sound.js?v=14"></script>
   <script src="/js/stats.js?v=3" defer></script>
 </body>
 </html>
