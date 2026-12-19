@@ -52,8 +52,9 @@
         if (i % 2) [b, c] = [c, b];
         T.push([0, 0, 0, b[0], b[1], c[0], c[1]]);
       }
-      // keep the zoom center off the middle so the gutters show the new tiles arriving
-      this.cx = w < 700 ? 0 : -w * 0.06; this.cy = 0;
+      // keep the zoom center off the middle so the gutters show the new tiles arriving. on phones too:
+      // zooming into the sun's exact center repeats the same picture every four steps
+      this.cx = -w * 0.06; this.cy = 0;
       while (Math.hypot(T[0][3] - T[0][1], T[0][4] - T[0][2]) > this.edge * PHI) T = this.prune(split(T), 1);
       this.T = T; this.C = this.prune(split(T), KEEP); this.count(); this.t0 = null; this.f = 0;
     },
