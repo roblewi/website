@@ -12,6 +12,10 @@
   const NAME = "penrose", BG = "#080a0c";
   const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace', SERIF = 'Georgia, "Times New Roman", serif';
   const PHI = (1 + Math.sqrt(5)) / 2, GROW = 6.5;     // seconds per factor of φ
+  // children are kept if they are on screen at scale KEEP, a fifth of the way into the step. zooming
+  // in only pushes tiles outward, so that covers the screen from then to the end of the step; pruning
+  // at the end (scale φ) left the outer fifth of the screen without new edges while they faded in
+  const KEEP = Math.pow(PHI, 0.2);
   const FAT = [79, 179, 191], THIN = [224, 122, 95];
   const DIRS = [[79, 179, 191], [98, 145, 214], [146, 120, 200], [203, 111, 150], [224, 122, 95], [222, 164, 84], [196, 196, 92], [128, 192, 110], [80, 186, 150], [64, 160, 170]];
   // a triangle: [kind, ax, ay, bx, by, cx, cy]; kind 0 = half a thin rhomb, 1 = half a fat one
@@ -34,12 +38,12 @@
     // and a larger one (which would show the holes) starts a new sun
     resize(x, w, h) {
       if (!this.T || w > this.w + 1 || h > this.h + 1) return this.setup(x, w, h);
-      this.x = x; this.w = w; this.h = h;
+      this.x = x; this.w = w; this.h = h; this.count();
     },
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h;
       this.edge = w < 700 ? 26 : 38;                 // tile edge in px at the start of each φ step
-      // a sun of ten fat halves, split until the tiles are the right size for this screen
+      // a sun of ten thin halves, split until the tiles are the right size for this screen
       const R = Math.hypot(w, h) * 0.75;
       let T = [];
       for (let i = 0; i < 10; i++) {
@@ -51,7 +55,17 @@
       // keep the zoom center off the middle so the gutters show the new tiles arriving
       this.cx = w < 700 ? 0 : -w * 0.06; this.cy = 0;
       while (Math.hypot(T[0][3] - T[0][1], T[0][4] - T[0][2]) > this.edge * PHI) T = this.prune(split(T), 1);
-      this.T = T; this.C = this.prune(split(T), PHI); this.t0 = null; this.f = 0;
+      this.T = T; this.C = this.prune(split(T), KEEP); this.count(); this.t0 = null; this.f = 0;
+    },
+    // fat and thin halves whose centroid is on screen. counting every half that touches the screen
+    // would favor fat ones (they are bigger, so more of them poke in from outside) and read high
+    count() {
+      const hw = this.w / 2, hh = this.h / 2; let fat = 0, n = 0;
+      for (const t of this.T) {
+        const X = (t[1] + t[3] + t[5]) / 3, Y = (t[2] + t[4] + t[6]) / 3;
+        if (Math.abs(X) < hw && Math.abs(Y) < hh) { n++; if (t[0]) fat++; }
+      }
+      this.fat = fat; this.thin = n - fat;
     },
     prune(T, s) {                                    // drop triangles that will stay off screen for this step
       const hw = this.w / 2 + 60, hh = this.h / 2 + 60;
@@ -92,9 +106,8 @@
         const a = q(x0) + "," + q(y0), b = q(x1) + "," + q(y1), key = a < b ? a + " " + b : b + " " + a;
         if (seen.has(key)) return; seen.add(key); line.moveTo(x0, y0); line.lineTo(x1, y1);
       };
-      let fat = 0;
-      for (const t of T) { seg(t[5], t[6], t[1], t[2]); seg(t[1], t[2], t[3], t[4]); if (t[0]) fat++; }
-      return { T, k, dirs: this.dirs, fill, line, fat, thin: T.length - fat };
+      for (const t of T) { seg(t[5], t[6], t[1], t[2]); seg(t[1], t[2], t[3], t[4]); }
+      return { T, k, dirs: this.dirs, fill, line };
     },
     paths(which) {                                     // the cache for this.T or this.C, rebuilt only when stale
       const T = this[which], c = this["p" + which];
@@ -116,13 +129,13 @@
       this.layer(pT, s, 0.2 * (1 - e), 0);
       if (e > 0) { const pC = this.paths("C"); this.layer(pC, s, 0.2 * e, 0.32 * e); }
       this.layer(pT, s, 0, 0.32);
-      // fat ÷ thin on screen, counted when the tiles change
+      // fat ÷ thin on screen, counted when the tiles change (see count)
       const fs = Math.max(11, Math.min(13, h * 0.015)), lx = Math.max(14, w * 0.02);
       x.fillStyle = "rgba(8,10,12,0.85)"; x.fillRect(lx - 10, h - fs * 5.6, fs * 15, fs * 5.6); x.fillRect(w - 190, h - 56, 190, 56);
       x.textAlign = "left"; x.font = `italic ${Math.round(fs * 1.6)}px ${SERIF}`; x.fillStyle = "rgba(236,232,220,0.9)";
       x.fillText("penrose", lx, h - fs * 3.6);
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(236,232,220,0.55)";
-      x.fillText(`fat ÷ thin  ${(pT.fat / Math.max(1, pT.thin)).toFixed(4)}`, lx, h - fs * 2.2);
+      x.fillText(`fat ÷ thin  ${(this.fat / Math.max(1, this.thin)).toFixed(4)}`, lx, h - fs * 2.2);
       x.fillText(`golden φ    1.6180`, lx, h - fs * 0.8);
     },
     frame(t) {
@@ -131,10 +144,10 @@
       if (this.f >= 1) {                             // one φ step done: the children become the tiles, rescaled
         const { cx, cy } = this;
         this.T = this.C.map((q) => { const r = q.slice(); for (let i = 1; i < 7; i += 2) { r[i] = (r[i] - cx) * PHI + cx; r[i + 1] = (r[i + 1] - cy) * PHI + cy; } return r; });
-        // the children were already pruned for this view (at scale φ), so nothing is dropped here and
-        // their paths serve as the new tiles' paths, drawn φ larger
+        // some children have left the screen by now and are dropped; if none have, their paths serve as
+        // the new tiles' paths, drawn φ larger
         const pC = this.pC && this.pC.T === this.C && this.pC.dirs === this.dirs ? this.pC : null;
-        this.T = this.prune(this.T, 1); this.C = this.prune(split(this.T), PHI);
+        this.T = this.prune(this.T, 1); this.C = this.prune(split(this.T), KEEP); this.count();
         this.pT = pC && pC.T.length === this.T.length ? { ...pC, T: this.T, k: pC.k * PHI } : null; this.pC = null;
         this.t0 = t; this.f = 0;
       }
