@@ -41,6 +41,12 @@
     },
     draw(shown) {
       const { x, w, h, cs } = this, b = this.blend * this.blend * (3 - 2 * this.blend);
+      // once the spiral is full and still, every frame is the same picture: keep a copy and reuse it
+      // (the full redraw is ~50,000 fillRects, about 14 ms a frame at 1920 in a gpu-less browser)
+      const key = shown === this.N && (this.blend === 0 || this.blend === 1) ? `${this.N} ${this.blend} ${x.canvas.width}x${x.canvas.height}` : null;
+      if (key && this.cache && this.cache.key === key) {
+        x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.cache.c, 0, 0); x.restore(); return;
+      }
       x.fillStyle = BG; x.fillRect(0, 0, w, h);
       x.fillStyle = "rgba(200,220,190,0.07)";
       for (let n = 1; n <= shown; n++) if (!isPrime(n)) { const [px, py] = this.pos(n, b); x.fillRect(px - 0.5, py - 0.5, 1, 1); }
@@ -64,6 +70,11 @@
       x.font = `${fs}px ${MONO}`; x.fillStyle = "rgba(220,235,200,0.6)";
       x.fillText(`up to ${shown.toLocaleString("en-US")}: ${primes.toLocaleString("en-US")} primes; n / ln n says ${Math.round(shown / Math.log(Math.max(3, shown))).toLocaleString("en-US")}`, lx, h - fs * 2.6);
       x.fillStyle = "#c8f169"; x.fillText("bright green: n² + n + 41", lx, h - fs * 1.1);
+      if (key && typeof document !== "undefined") {
+        const c = (this.cache && this.cache.c) || document.createElement("canvas");
+        c.width = x.canvas.width; c.height = x.canvas.height; c.getContext("2d").drawImage(x.canvas, 0, 0);
+        this.cache = { key, c };
+      }
     },
     frame(t) {
       if (this.t0 === null) this.t0 = t;
