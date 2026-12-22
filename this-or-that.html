@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" data-page="this-or-that">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>this or that · robert lewison</title>
+  <meta name="description" content="two backgrounds at a time, pick one. a ranking of robert lewison's site backgrounds, yours, worked out from your picks.">
+  <link rel="canonical" href="https://roblewi.com/this-or-that">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="robert lewison">
+  <meta property="og:title" content="this or that · robert lewison">
+  <meta property="og:description" content="two backgrounds at a time, pick one. a ranking of robert lewison's site backgrounds, yours, worked out from your picks.">
+  <meta property="og:url" content="https://roblewi.com/this-or-that">
+  <meta property="og:image" content="https://roblewi.com/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="robert lewison, set in serif over a dark split-flap board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="theme-color" content="#07060a">
+  <link rel="stylesheet" href="css/style.css?v=55">
+  <link rel="stylesheet" href="css/lab.css?v=3">
+</head>
+<body data-glitch="this|that|или">
+  <a class="skip" href="#main">skip to content</a>
+  <canvas id="glitch" aria-hidden="true"></canvas>
+  <header class="bar">
+    <div class="sig"><span class="mark" aria-hidden="true"><b>r</b><b>l</b></span><span class="tail" aria-hidden="true"><i>_</i>/</span> <span class="sig-name">robert lewison</span></div>
+    <nav aria-label="Main">
+      <a href="/">home</a>
+      <a href="/about">about</a>
+      <a href="/projects">projects</a>
+      <a href="/contact">contact</a>
+    </nav>
+    <button id="motion-toggle" type="button" aria-pressed="true" title="turn the background animation on or off (m)">motion<span class="sw">: on</span></button>
+    <button id="bg-toggle" type="button" title="next background (b), previous (shift+b)">bg: flap</button>
+  </header>
+  <main id="main" class="pp">
+
+  <article class="panel pp-hero" style="margin-top:1rem">
+    <h1 class="glitch" data-text="this or that">this or that</h1>
+    <div class="tt" id="tt" hidden>
+      <div class="tt-pair" id="tt-pair"></div>
+      <div class="lab-btns tt-acts"><button type="button" class="quiet" id="tt-tie">can't choose</button><button type="button" class="quiet" id="tt-undo">undo</button><span class="tt-n" id="tt-n" aria-live="polite"></span></div>
+    </div>
+    <noscript><p>the backgrounds, and the picking, need javascript.</p></noscript>
+  </article>
+
+  <section class="panel" id="tt-table" aria-labelledby="tt-h" hidden>
+    <h2 id="tt-h">so far</h2>
+    <p class="lede" id="tt-say"></p>
+    <ol class="tt-rows" id="tt-rows"></ol>
+    <div class="lab-btns"><button type="button" id="tt-fav">star the top five</button><button type="button" class="quiet" id="tt-reset">start over</button></div>
+  </section>
+
+  <section class="panel" id="tt-math">
+    <h2>how it's scored</h2>
+    <p>the model is bradley and terry's, from 1952. every background has a strength θ, and the bigger the gap between two of them, the surer the pick:</p>
+    <p class="lab-math">P(i over j) = 1 / (1 + e<sup>θ<sub>j</sub> − θ<sub>i</sub></sup>)</p>
+    <p>each θ starts as a normal guess centered on zero, and your picks pull it up or down. the dot in the table is the most likely θ, and the line through it is one standard deviation each way. the percentage is how often that background comes first when whole tables are drawn at random from what's left of the uncertainty.</p>
+    <p>the next pair isn't random. a pick between two backgrounds teaches the most when it could go either way and the gap between them is still poorly known, which is roughly when</p>
+    <p class="lab-math">p(1 − p) · Var(θ<sub>i</sub> − θ<sub>j</sub>)</p>
+    <p>is large, so that's what gets shown, with a lean toward the top of the table. for 1,250 made-up visitors whose taste follows the model, sixty picks put their real favorite first 62% of the time. a knockout bracket, which is over after 26, managed 44%.</p>
+  </section>
+
+  <p class="explore-link"><a href="#" data-explore>admire!</a> · <a href="/contact#suggestions">suggestions?</a></p>
+  </main>
+  <noscript><style>html body{background:linear-gradient(160deg,#12001f 0%,#6b0a3a 45%,#ff6a00 80%,#ffe9a8 100%) fixed}#motion-toggle,#bg-toggle{display:none}</style></noscript>
+  <script src="js/flapwords.js?v=3"></script>
+  <script src="js/scenes.js?v=55"></script>
+  <script src="js/flow.js?v=33"></script>
+  <script src="js/scenes/attractor.js?v=9"></script>
+  <script src="js/scenes/registry.js?v=21"></script>
+  <script src="js/glitch.js?v=51"></script>
+  <script src="js/picker.js?v=16"></script>
+  <script src="js/melt.js?v=33"></script>
+  <script src="js/gloss.js?v=7"></script>
+  <script src="js/eggs.js?v=11"></script>
+  <script src="js/ach.js?v=31"></script>
+  <script src="js/sound.js?v=14"></script>
+  <script src="js/lab/prob.js?v=2"></script>
+  <script src="js/lab/rank.js?v=1"></script>
+  <script src="js/lab/this-or-that.js?v=1"></script>
+  <script src="/js/stats.js?v=3" defer></script>
+</body>
+</html>

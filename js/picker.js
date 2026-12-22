@@ -56,7 +56,7 @@
       const names = items.map((i) => i[0]).filter(known);
       if (names.length) h += `<h3>${g}</h3><ul class="pk-grid">${names.map(tile).join("")}</ul>`;
     }
-    h += `<p class="pk-keys">b next · shift+b back · m motion · esc close · or type a background's name</p>`;
+    h += `<p class="pk-keys">b next · shift+b back · m motion · esc close · or type a background's name · <a href="/this-or-that">this or that?</a></p>`;
     pk.innerHTML = h;
     pk.querySelectorAll("img[data-src]").forEach((im) => {
       im.onerror = () => { im.remove(); };
@@ -132,7 +132,7 @@
     foucault: "drag the globe",
     dragon: "click for next curve",
     ulam: "click to switch spirals",
-    pi: "five ways to find pi",
+    pi: "seven ways to find pi",
     galton: "hold the corner button",
     shuffle: "click to speed up",
     ruin: "tap a line",
@@ -176,6 +176,7 @@
   });
 
   window.RLPicker = {
+    star(list) { list.forEach((n) => { if (known(n) && !favs.includes(n)) favs.push(n); }); saveFavs(); if (isOpen()) rerender(); },
     toggle() { if (isOpen()) close(); else open(); },
     explore,
     sync() { if (isOpen()) rerender(); if (!pill.hidden) syncPill(); },
