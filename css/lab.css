@@ -66,3 +66,26 @@ canvas.b-grid { height: 200px; background: none; border: 0; }
   .tt-go { gap: .5rem; }
   .tt-go img { width: 34px; height: 22px; }
 }
+
+/* math router */
+.mr-scroll { overflow-x: auto; margin: 1rem 0 .4rem; }
+.mr-table { border-collapse: separate; border-spacing: 3px; width: 100%; max-width: 44rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.mr-table th { color: var(--dim); font-weight: 400; padding: .2rem .4rem; }
+.mr-table th[scope=row], .mr-table thead tr + tr th:first-child { text-align: right; width: 24%; }
+.mr-table tbody td { width: 19%; padding: .55rem .3rem; text-align: center; background: rgba(255, 255, 255, .05); font-size: 1.05rem; }
+.mr-table tbody td span { display: block; font-size: .76rem; }
+.mr-table tfoot td { text-align: center; padding-top: .4rem; }
+.mr-bars { margin: 1.1rem 0; max-width: 44rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.mr-bars div { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 3.2rem; gap: .8rem; align-items: center; padding: .15rem 0; }
+.mr-bars span { color: var(--dim); }
+.mr-bars i { display: block; height: .8rem; background: #5c9bd6; }
+.mr-bars #mr-router i { background: #d4882f; }
+.mr-bars #mr-perfect i { background: #57d39a; }
+.mr-bars b { font-weight: 400; text-align: right; }
+@media (max-width: 700px) {
+  .mr-table { font-size: .74rem; border-spacing: 2px; }
+  .mr-table th { padding: .2rem .15rem; }
+  .mr-table tbody td { padding: .5rem .1rem; font-size: .95rem; }
+  .mr-table tbody td span { font-size: .68rem; }
+  .mr-bars div { grid-template-columns: 6.6rem minmax(0, 1fr) 3rem; gap: .5rem; }
+}

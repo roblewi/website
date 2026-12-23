@@ -1,61 +1,50 @@
 /*
- * router.js: a toy model of routing problems between a cheap model and an expensive one, for the
- * math router page. it is not fitted to anything: every number comes from the sliders.
+ * router.js: what the math router saved, worked out from two tables in the paper
+ * (papers/math-router.pdf): the confusion matrix on 472 test problems, and the average output cost
+ * of one call to each model.
  *
- * the model. a share e of problems is solved by the cheap model; the expensive model solves a
- * share a ≥ e, including every problem the cheap one solves. a classifier gives each problem a
- * score: normal with mean d for problems the cheap model solves and mean 0 for the rest, standard
- * deviation 1 for both, so its auc is Φ(d/√2). a problem scoring above the threshold t goes to the
- * cheap model, the rest to the expensive one, which costs r times as much.
+ * truth t is the first model that solves a problem: 0 is gpt-4.1 mini, 1 is gpt-4.1, 2 is o4-mini,
+ * and 3 means none of them did. guess g is what the classifier said. as in the paper, a bigger model
+ * is assumed to solve whatever a smaller one can, and a class 3 problem ends with o4-mini.
  *
- *   p1 = P(score > t | cheap solves it) = 1 − Φ(t − d)
- *   p0 = P(score > t | it doesn't)      = 1 − Φ(t)
- *   cost (as a share of always calling the expensive model)
- *        = [e·p1 + (1 − e)·p0] / r + e·(1 − p1) + (1 − e)·(1 − p0)
- *   accuracy = e + (a − e)·(1 − p0)
+ * starting at model s, you pay for s if it is big enough, and otherwise for every model from s up to
+ * the one that works:
  *
- * the term e·(1 − p1) is the unnecessary calls: problems the cheap model would have solved, paid
- * for at the expensive price. each one gives back (1 − 1/r) of a unit of savings.
+ *   cost(s, t) = c[s]                  if s ≥ t
+ *              = c[s] + … + c[t]       if s < t
+ *
+ * the ladder always starts at 0. a rule is four starting models, one for each guess.
  */
 (function (root) {
   "use strict";
-  const P = root.RLProb;
-  const phi = P.phi;
+  const COUNTS = [      // COUNTS[truth][guess]
+    [70, 26, 19, 3],
+    [34, 59, 52, 11],
+    [9, 12, 62, 15],
+    [7, 9, 14, 70],
+  ];
+  const COST = [0.0006672, 0.003672, 0.0112068];   // dollars a problem
+  const LADDER = [0, 0, 0, 0], GUESS = [0, 1, 2, 2];
+  const G = [0, 1, 2, 3];
 
-  // Φ⁻¹ by bisection: slow next to a rational approximation, but this runs a few times per slider move
-  function phiInv(u) {
-    let lo = -10, hi = 10;
-    for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; if (phi(m) < u) lo = m; else hi = m; }
-    return (lo + hi) / 2;
+  function cost(c, s, t) {
+    const top = Math.min(t, 2);
+    if (s >= top) return c[s];
+    let sum = 0;
+    for (let k = s; k <= top; k++) sum += c[k];
+    return sum;
   }
-  const separation = (auc) => Math.SQRT2 * phiInv(auc);
-
-  function at(m, t) {
-    const d = separation(m.auc);
-    const p1 = 1 - phi(t - d), p0 = 1 - phi(t);
-    const cheapShare = m.e * p1 + (1 - m.e) * p0;
-    const cost = cheapShare / m.r + (1 - cheapShare);
-    const accuracy = m.e + (m.a - m.e) * (1 - p0);
-    const wasted = m.e * (1 - p1);                    // unnecessary expensive calls, share of all problems
-    return { t, p1, p0, cheapShare, cost, accuracy, wasted, wastedCost: wasted * (1 - 1 / m.r), missed: (m.a - m.e) * p0 };
+  // the bill for the whole test set under a rule, and for knowing the truth and starting wherever is cheapest
+  const total = (c, rule, n = COUNTS) => G.reduce((a, t) => a + G.reduce((b, g) => b + n[t][g] * cost(c, rule[g], t), 0), 0);
+  const perfect = (c, n = COUNTS) => G.reduce((a, t) => a + n[t].reduce((x, y) => x + y) * Math.min(...[0, 1, 2].map((s) => cost(c, s, t))), 0);
+  // cell by cell, what a rule saves against the ladder (negative: it costs more)
+  const saved = (c, rule, n = COUNTS) => G.map((t) => G.map((g) => n[t][g] * (cost(c, 0, t) - cost(c, rule[g], t))));
+  // the average cost of each starting model, over the problems that got guess g
+  function averages(c, g, n = COUNTS) {
+    const all = G.reduce((a, t) => a + n[t][g], 0);
+    return [0, 1, 2].map((s) => G.reduce((a, t) => a + n[t][g] * cost(c, s, t), 0) / all);
   }
+  const cheapest = (c, n = COUNTS) => G.map((g) => { const a = averages(c, g, n); return a.indexOf(Math.min(...a)); });
 
-  // the corners and the ideal router
-  function anchors(m) {
-    return {
-      cheap: { cost: 1 / m.r, accuracy: m.e },
-      expensive: { cost: 1, accuracy: m.a },
-      // knows the answer: cheap model whenever it's right, or when neither model is
-      oracle: { cost: (m.e + 1 - m.a) / m.r + (m.a - m.e), accuracy: m.a },
-    };
-  }
-
-  // the whole tradeoff curve, from "everything expensive" to "everything cheap"
-  function frontier(m, steps = 160) {
-    const d = separation(m.auc), lo = Math.min(0, d) - 5, hi = Math.max(0, d) + 5, out = [];
-    for (let k = 0; k <= steps; k++) out.push(at(m, hi - (hi - lo) * k / steps));
-    return out;
-  }
-
-  root.RLRouter = { phiInv, separation, at, anchors, frontier };
+  root.RLRouter = { COUNTS, COST, LADDER, GUESS, cost, total, perfect, saved, averages, cheapest };
 })(typeof window !== "undefined" ? window : globalThis);

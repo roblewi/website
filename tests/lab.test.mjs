@@ -27,7 +27,6 @@ test("the normal cdf", () => {
   near(P.phi(0), 0.5, 1e-7);
   near(P.phi(1.959964), 0.975, 1e-6);
   near(P.phi(-1), 0.158655, 1e-6);
-  near(R.phiInv(0.975), 1.959964, 1e-5);
 });
 
 test("all three roulette bets lose 1/37 a spin, with the spreads the page quotes", () => {
@@ -103,23 +102,25 @@ test("gambler's ruin: simulation agrees with the formula", () => {
   assert.ok(g.path.at(-1) === 0 || g.path.at(-1) === 10);
 });
 
-test("router toy model: endpoints and the cost of unnecessary calls", () => {
-  const m = { r: 20, e: 0.6, a: 0.85, auc: 0.8 };
-  near(Math.SQRT1_2 * R.separation(0.8), R.phiInv(0.8), 1e-9);
-  const all = R.at(m, -50), none = R.at(m, 50);      // everything cheap, everything expensive
-  near(all.cost, 1 / 20, 1e-9); near(all.accuracy, 0.6, 1e-9);
-  near(none.cost, 1, 1e-9); near(none.accuracy, 0.85, 1e-9);
-  near(none.wasted, 0.6, 1e-9); near(none.wastedCost, 0.6 * (1 - 1 / 20), 1e-9);
-  const o = R.anchors(m).oracle;
-  near(o.cost, 0.75 / 20 + 0.25, 1e-12); near(o.accuracy, 0.85, 1e-12);
-  // along the curve, cost and accuracy both fall as more problems go to the cheap model
-  const f = R.frontier(m);
-  for (let i = 1; i < f.length; i++) { assert.ok(f[i].cost <= f[i - 1].cost + 1e-12); assert.ok(f[i].accuracy <= f[i - 1].accuracy + 1e-12); }
-  // no threshold beats the perfect router on both
-  for (const q of f) assert.ok(q.cost >= o.cost - 1e-9 || q.accuracy <= o.accuracy - 1e-9);
-  // savings lost to unnecessary calls plus savings kept add up to what routing everything right to cheap would save
-  for (const q of f) near(1 - q.cost + q.wastedCost + (1 - m.e) * (1 - q.p0) * (1 - 1 / m.r), (1 - 1 / m.r), 1e-9);
-  // a coin-flip classifier sits on the straight line between the two corners
-  const coin = { ...m, auc: 0.5 }, mid = R.at(coin, 0);
-  near((mid.accuracy - 0.6) / (0.85 - 0.6), (mid.cost - 1 / 20) / (1 - 1 / 20), 1e-6);
+test("router: the paper's totals come out of its two tables", () => {
+  const n = R.COUNTS, c = R.COST, sum = (a) => a.reduce((x, y) => x + y, 0);
+  assert.equal(sum(n.flat()), 472);
+  assert.equal(n[0][0] + n[1][1] + n[2][2] + n[3][3], 261);
+  const ladder = R.total(c, R.LADDER), router = R.total(c, R.GUESS), by = R.saved(c, R.GUESS).flat();
+  near(ladder, 3.8337528, 1e-9); near(router, 3.8244204, 1e-9);
+  near((ladder - router) / 472, 0.00001977, 5e-9);                     // the paper's saving per call
+  near(sum(by.filter((v) => v > 0)), 0.7520, 5e-5); near(sum(by.filter((v) => v < 0)), -0.7427, 5e-5);
+  near(sum(by), ladder - router, 1e-12);
+});
+
+test("router: the cheapest rule is the best of all 81, and nothing beats perfect guesses", () => {
+  for (const k of [0.2, 0.5, 1, 1.5, 2]) {
+    const c = [R.COST[0], R.COST[1], R.COST[2] * k], best = R.total(c, R.cheapest(c));
+    for (let i = 0; i < 81; i++) assert.ok(R.total(c, [i % 3, (i / 3 | 0) % 3, (i / 9 | 0) % 3, i / 27 | 0]) >= best - 1e-12);
+    assert.ok(R.perfect(c) <= best);
+  }
+  assert.deepEqual([...R.cheapest(R.COST)], [0, 0, 1, 2]);
+  const ladder = R.total(R.COST, R.LADDER);
+  near(1 - R.total(R.COST, R.cheapest(R.COST)) / ladder, 0.0756, 5e-5);
+  near(R.averages(R.COST, 2)[1], 0.00947, 5e-6);
 });

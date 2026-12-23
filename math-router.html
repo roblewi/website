@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>math router · robert lewison</title>
   <meta name="robots" content="noindex">
-  <meta name="description" content="routing math problems between a cheap model and an expensive one, and a toy model of why unnecessary calls to the expensive model cost so much.">
+  <meta name="description" content="guessing which of three models a math problem needs, and what the guess is worth.">
   <link rel="canonical" href="https://roblewi.com/math-router">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="robert lewison">
   <meta property="og:title" content="math router · robert lewison">
-  <meta property="og:description" content="routing math problems between a cheap model and an expensive one, and a toy model of why unnecessary calls to the expensive model cost so much.">
+  <meta property="og:description" content="guessing which of three models a math problem needs, and what the guess is worth.">
   <meta property="og:url" content="https://roblewi.com/math-router">
   <meta property="og:image" content="https://roblewi.com/img/og.png">
   <meta property="og:image:width" content="1200">
@@ -22,9 +22,9 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="theme-color" content="#07060a">
   <link rel="stylesheet" href="css/style.css?v=55">
-  <link rel="stylesheet" href="css/lab.css?v=3">
+  <link rel="stylesheet" href="css/lab.css?v=4">
 </head>
-<body data-glitch="route|cost|auc">
+<body data-glitch="route|guess|cost">
   <a class="skip" href="#main">skip to content</a>
   <canvas id="glitch" aria-hidden="true"></canvas>
   <header class="bar">
@@ -45,7 +45,8 @@
     <p class="pp-kicker"><a href="/projects">projects</a> / machine learning</p>
     <h1 class="glitch" data-text="math router">math router</h1>
     <p class="pp-meta">unc comp 562 · team of four · spring 2025 · python, scikit-learn, sympy, openai api</p>
-    <p class="lede">how much accuracy do you give up if you send some math problems to a cheaper model? a router reads a problem, predicts which models would get it right, and sends it to the cheapest of those. the savings depend on how often that prediction is wrong, and in which direction.</p>
+    <p class="lede">say you have three models, and each one costs several times more than the last. you could try the cheapest and climb until something gets the problem right. or you could read the problem first, guess which model it needs, and start there. how much is the guess worth?</p>
+    <p><a href="papers/math-router.pdf" target="_blank" rel="noopener noreferrer">read the paper (pdf)</a></p>
   </article>
 
   <section class="panel">
@@ -53,28 +54,61 @@
     <ul class="plain">
       <li>we labeled roughly 14,000 math problems with the cheapest model that solves each one, checking answers with sympy and an llm grader.</li>
       <li>we trained a neural network on problem embeddings to predict which model to use for a new problem.</li>
-      <li>we modeled inference costs, and found that unnecessary calls to the most expensive model erased most of the savings.</li>
+      <li>we priced its guesses on 472 test problems, against climbing the ladder from the bottom every time.</li>
     </ul>
   </section>
 
-  <section class="panel" id="tradeoff">
-    <h2>why the mistakes aren't equal</h2>
-    <p>a router can be wrong in two ways. it can send a problem to the cheap model when only the expensive one would solve it, which costs accuracy. or it can send a problem to the expensive model when the cheap one would have solved it, which costs money. every one of those unnecessary calls is paid at the full expensive price, and when the price gap is large, each one cancels out the savings from many problems routed correctly.</p>
-    <p>below is a toy version with two models and made-up numbers, not our data. the classifier's score is normal with mean d for problems the cheap model solves and mean 0 for the rest, so its auc is Φ(d/√2). problems scoring above a threshold go to the cheap model. sliding the threshold traces out the whole tradeoff between cost and accuracy.</p>
-    <p class="lab-math">cost = [e·p₁ + (1 − e)·p₀] / r + e·(1 − p₁) + (1 − e)·(1 − p₀),&nbsp;&nbsp; accuracy = e + (a − e)·(1 − p₀)</p>
-    <p class="lab-note">e is the share the cheap model solves, a the share the expensive model solves (including all of the cheap model's), r the price ratio, and p₁, p₀ the chances that a problem goes to the cheap model when the cheap model would solve it and when it wouldn't. cost is a share of what it would take to send everything to the expensive model.</p>
-    <div class="lab-sliders">
-      <label for="m-r">price ratio, r</label><input type="range" id="m-r" min="0" max="100" step="1" value="62"><span class="v" id="m-r-v"></span>
-      <label for="m-e">cheap model solves, e</label><input type="range" id="m-e" min="5" max="95" step="1" value="60"><span class="v" id="m-e-v"></span>
-      <label for="m-a">expensive model solves, a</label><input type="range" id="m-a" min="5" max="100" step="1" value="85"><span class="v" id="m-a-v"></span>
-      <label for="m-auc">classifier auc</label><input type="range" id="m-auc" min="500" max="995" step="5" value="800"><span class="v" id="m-auc-v"></span>
-      <label for="m-t">threshold</label><input type="range" id="m-t" min="0" max="1000" step="1" value="500"><span class="v" id="m-t-v"></span>
+  <section class="panel" id="money" hidden>
+    <h2>where the money went</h2>
+    <p>each square is a group of test problems, with the count on top. underneath is what the router's guess saved on them, or cost, compared with the ladder.</p>
+    <div class="mr-scroll">
+      <table class="mr-table">
+        <thead>
+          <tr><td></td><th scope="colgroup" colspan="4">the router's guess</th></tr>
+          <tr><th scope="col">cheapest that solves it</th><th scope="col">4.1 mini</th><th scope="col">4.1</th><th scope="col">o4-mini</th><th scope="col">none</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">4.1 mini</th><td>70<span></span></td><td>26<span></span></td><td>19<span></span></td><td>3<span></span></td></tr>
+          <tr><th scope="row">4.1</th><td>34<span></span></td><td>59<span></span></td><td>52<span></span></td><td>11<span></span></td></tr>
+          <tr><th scope="row">o4-mini</th><td>9<span></span></td><td>12<span></span></td><td>62<span></span></td><td>15<span></span></td></tr>
+          <tr><th scope="row">none of them</th><td>7<span></span></td><td>9<span></span></td><td>14<span></span></td><td>70<span></span></td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">so start with</th><td></td><td></td><td></td><td></td></tr></tfoot>
+      </table>
     </div>
-    <figure class="lab-fig">
-      <canvas role="img" aria-label="accuracy against cost for every threshold, with the always-cheap, always-expensive, and perfect-router points"></canvas>
-      <ul class="lab-key"><li style="--k:#d4882f">every threshold</li><li style="--k:#f2efe6">this threshold</li><li style="--k:#5c9bd6">always cheap, always expensive</li><li style="--k:#57d39a">a perfect router</li></ul>
-    </figure>
-    <p class="lab-out m-out" aria-live="polite"></p>
+    <div class="lab-ctl">
+      <fieldset><legend>start with</legend>
+        <label><input type="radio" name="mr-rule" value="guess" checked> the model it guessed</label>
+        <label><input type="radio" name="mr-rule" value="cheapest"> whatever is cheapest on average, given the guess</label>
+      </fieldset>
+    </div>
+    <div class="lab-sliders">
+      <label for="mr-price">o4-mini, per problem</label><input type="range" id="mr-price" min="20" max="200" step="1" value="100"><span class="v" id="mr-price-v"></span>
+    </div>
+    <div class="mr-bars">
+      <div id="mr-ladder"><span>ladder</span><i></i><b></b></div>
+      <div id="mr-router"><span>router</span><i></i><b></b></div>
+      <div id="mr-perfect"><span>perfect guesses</span><i></i><b></b></div>
+    </div>
+    <p class="lab-out" id="mr-out" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>a guess isn't a decision</h2>
+    <p>nearly half of the loss is in one square: 52 problems that gpt-4.1 could solve, sent to o4-mini at three times the price. the router wasn't far off, but being one step too high is expensive.</p>
+    <p>so take the 147 problems it labeled o4-mini, and ask what each starting point costs on average:</p>
+    <p class="lab-math">4.1 mini: 0.966¢ &nbsp;&nbsp; 4.1: 0.947¢ &nbsp;&nbsp; o4-mini: 1.121¢</p>
+    <p>even when the router says o4-mini, it's cheaper to try 4.1 first. nearly half of those problems never needed o4-mini, and when 4.1 fails you've only lost a third of an o4-mini call finding out. the same sum for the other guesses says to start at the bottom unless the router says o4-mini or none. the guesses don't change, and the saving goes from 0.24% to 7.6%.</p>
+    <p>the general version is to pick the start with the lowest expected cost, not the likeliest label:</p>
+    <p class="lab-math">start = argmin<sub>s</sub> Σ<sub>t</sub> P(t | guess) · cost(s, t)</p>
+  </section>
+
+  <section class="panel">
+    <h2>how far to trust it</h2>
+    <p>the counts, the prices, and the first rule's saving are the paper's. the second rule and the 7.6% aren't in it: they're worked out here from the same two tables.</p>
+    <p>472 problems isn't many. redrawing the test set at random 20,000 times puts the first rule's saving anywhere from −5% to +5%, so it's a tie with the ladder. the second rule's runs from 5% to 10%.</p>
+    <p>the test set is also much harder than the problems we collected, where 4.1 mini solved about 90%. on a mix like that, with the same error rates, no rule based on these guesses beats starting at the bottom. a router needs hard problems to earn its keep.</p>
+    <p class="lab-note">a bigger model is assumed to solve anything a smaller one can. only output tokens are priced, at each model's average length. the ladder is assumed to know when an answer is wrong. problems no model solved are counted as ending with o4-mini.</p>
   </section>
 
   <p class="explore-link"><a href="#" data-explore>admire!</a> · <a href="/contact#suggestions">suggestions?</a></p>
@@ -92,10 +126,8 @@
   <script src="js/eggs.js?v=11"></script>
   <script src="js/ach.js?v=31"></script>
   <script src="js/sound.js?v=14"></script>
-  <script src="js/lab/prob.js?v=2"></script>
-  <script src="js/lab/chart.js?v=2"></script>
-  <script src="js/lab/router.js?v=2"></script>
-  <script src="js/lab/router-page.js?v=2"></script>
+  <script src="js/lab/router.js?v=3"></script>
+  <script src="js/lab/router-page.js?v=3"></script>
   <script src="/js/stats.js?v=3" defer></script>
 </body>
 </html>

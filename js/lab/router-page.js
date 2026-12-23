@@ -1,49 +1,40 @@
 /*
- * router-page.js: the toy cost/accuracy chart on /math-router. the model is in router.js; the
- * numbers are whatever the sliders say. nothing here comes from the project's data.
+ * router-page.js: the table and bars on /math-router. the numbers and the arithmetic are in router.js.
  */
 (function () {
   "use strict";
-  const M = window.RLRouter, C = window.RLChart;
-  if (!M || !C) return;
-  const root = document.getElementById("tradeoff");
-  if (!root) return;
+  const M = window.RLRouter, root = document.getElementById("money");
+  if (!M || !root) return;
   const $ = (s) => root.querySelector(s);
-  const COL = C.COL;
-  const pct = (v) => (v * 100).toFixed(1) + "%";
-  let m, pick, curve, marks;
+  const NAMES = ["4.1 mini", "4.1", "o4-mini"];
+  const usd = (v) => "$" + v.toFixed(2);
+  const pct = (v) => (Math.abs(v) < 0.01 ? (v * 100).toFixed(2) : (v * 100).toFixed(1)) + "%";
+  const cells = [...root.querySelectorAll("tbody td")], starts = [...root.querySelectorAll("tfoot td")];
+  const cents = (v) => (Math.abs(v) < 0.0005 ? "0¢" : (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "¢");
 
-  // r runs on a log scale from 1.5 to 200
-  const ratio = (v) => 1.5 * Math.pow(200 / 1.5, v / 100);
-  function update(e) {
-    const eIn = $("#m-e"), aIn = $("#m-a");
-    // the expensive model solves everything the cheap one does, so a can't go below e
-    if (+aIn.value < +eIn.value) { if (e && e.target === aIn) eIn.value = aIn.value; else aIn.value = eIn.value; }
-    m = { r: ratio(+$("#m-r").value), e: +eIn.value / 100, a: +aIn.value / 100, auc: +$("#m-auc").value / 1000 };
-    const d = M.separation(m.auc), t = -3 + (d + 6) * (1 - +$("#m-t").value / 1000);
-    curve = M.frontier(m); marks = M.anchors(m); pick = M.at(m, t);
-    $("#m-r-v").textContent = (m.r < 10 ? m.r.toFixed(1) : Math.round(m.r)) + "×";
-    $("#m-e-v").textContent = pct(m.e).replace(".0%", "%");
-    $("#m-a-v").textContent = pct(m.a).replace(".0%", "%");
-    $("#m-auc-v").textContent = m.auc.toFixed(3);
-    $("#m-t-v").textContent = `${pct(pick.cheapShare)} to cheap`;
-    const saved = 1 - pick.cost, ideal = 1 - marks.oracle.cost;
-    $(".m-out").innerHTML =
-      `at this threshold the router sends ${pct(pick.cheapShare)} of problems to the cheap model. it costs <b>${pct(pick.cost)}</b> of always calling the expensive model, at <b>${pct(pick.accuracy)}</b> accuracy (the expensive model alone: ${pct(m.a)}). ` +
-      `${pct(pick.wasted)} of all problems are unnecessary expensive calls, which alone cost ${pct(pick.wastedCost)} of the expensive bill. ` +
-      `a perfect router would save ${pct(ideal)} of the bill. this one saves ${pct(Math.max(0, saved))}, so it keeps ${ideal > 0 ? pct(Math.max(0, saved) / ideal) : "none"} of the possible savings.`;
-    ch.redraw();
+  function update() {
+    const k = +$("#mr-price").value / 100, c = [M.COST[0], M.COST[1], M.COST[2] * k];
+    const rule = $("input[name=mr-rule]:checked").value === "guess" ? M.GUESS : M.cheapest(c);
+    const by = M.saved(c, rule), flat = by.flat();
+    cells.forEach((td, i) => {
+      const v = flat[i], a = Math.min(0.62, Math.sqrt(Math.abs(v) / 0.36) * 0.62);
+      td.style.background = Math.abs(v) < 0.0005 ? "" : v > 0 ? `rgba(38,140,96,${a})` : `rgba(190,52,92,${a})`;
+      td.querySelector("span").textContent = cents(v);
+    });
+    starts.forEach((td, g) => { td.textContent = NAMES[rule[g]]; });
+    const won = flat.reduce((a, v) => a + Math.max(0, v), 0), lost = -flat.reduce((a, v) => a + Math.min(0, v), 0);
+    const ladder = M.total(c, M.LADDER), mine = M.total(c, rule), best = M.perfect(c);
+    for (const [id, v] of [["ladder", ladder], ["router", mine], ["perfect", best]]) {
+      $(`#mr-${id} i`).style.width = (100 * v / Math.max(ladder, mine)) + "%";
+      $(`#mr-${id} b`).textContent = usd(v);
+    }
+    $("#mr-price-v").textContent = (k * M.COST[2] * 100).toFixed(2) + "¢";
+    const net = won - lost;
+    $("#mr-out").innerHTML = `good guesses save ${usd(won)} and bad ones cost ${usd(lost)}, so the router ` +
+      (Math.abs(net) < 0.00005 ? "breaks even." : `${net > 0 ? "saves" : "loses"} <b>${pct(Math.abs(net) / ladder)}</b>. `) +
+      `perfect guesses would save ${pct((ladder - best) / ladder)}.`;
   }
-  const ch = C.chart(root.querySelector("canvas"), (c) => {
-    if (!curve) return;
-    const lo = Math.max(0, Math.min(m.e, ...curve.map((q) => q.accuracy)) - 0.05);
-    c.axes({ xr: [0, 1], yr: [lo, Math.min(1.02, m.a + 0.09)], xlabel: "cost, share of always-expensive", ylabel: "accuracy", xfmt: (v) => Math.round(v * 100) + "%", yfmt: (v) => Math.round(v * 100) + "%" });
-    c.line(curve.map((q) => [q.cost, q.accuracy]), COL.amber, 2);
-    c.dot(marks.cheap.cost, marks.cheap.accuracy, COL.blue, 4, "always cheap");
-    c.dot(marks.expensive.cost, marks.expensive.accuracy, COL.blue, 4, "always expensive", "right");
-    c.dot(marks.oracle.cost, marks.oracle.accuracy, COL.green, 4, "perfect", "above");
-    c.dot(pick.cost, pick.accuracy, COL.ink, 5);
-  });
   root.addEventListener("input", update);
+  root.hidden = false;
   update();
 })();
