@@ -52,6 +52,7 @@
       this.cs = w < 700 ? 10 : 12;
       this.gw = Math.ceil(w / this.cs) + 1; this.gh = Math.ceil(h / this.cs) + 1;
       this.f = new Float32Array(this.gw * this.gh); this.col = new Float64Array(this.gw); this.row = new Float64Array(this.gh);
+      this.tags = {};   // the height labels on screen, by level
     },
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h;
@@ -59,6 +60,7 @@
       this.cs = w < 700 ? 10 : 12;
       this.gw = Math.ceil(w / this.cs) + 1; this.gh = Math.ceil(h / this.cs) + 1;
       this.f = new Float32Array(this.gw * this.gh); this.col = new Float64Array(this.gw); this.row = new Float64Array(this.gh);
+      this.tags = {};   // the height labels on screen, by level
       this.hills = newHills(); this.old = null; this.nextAt = null; this.morphAt = null;
       this.fmin = null; this.pokes = []; this.ph = Math.random() * 100; this.lastT = null;
       this.ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, a: 0, ta: 0 };   // a hill that glides after the pointer
@@ -102,7 +104,20 @@
         if (H.y < -0.1 || H.y > 1.1) H.vy *= -1;
       }
     },
-    draw() {
+    // where the line at height iso crosses a label's column now, close to where it last did
+    follow(g, iso) {
+      const { f, gw, gh, cs } = this, j0 = Math.floor(g.y / cs);
+      let best = null;
+      for (let j = Math.max(0, j0 - 2); j <= Math.min(gh - 2, j0 + 2); j++) {
+        const a = f[j * gw + g.i], d = f[(j + 1) * gw + g.i];
+        if ((a > iso) === (d > iso)) continue;
+        const y = (j + (iso - a) / (d - a)) * cs;
+        if (Math.abs(y - g.y) < cs * 1.5 && (best === null || Math.abs(y - g.y) < Math.abs(best - g.y))) best = y;
+      }
+      return best !== null && best > this.h * 0.09 && best < this.h * 0.93 ? best : null;
+    },
+    // fade: how far a label's opacity may move this frame (all the way for a still)
+    draw(fade = 1) {
       const { x, w, h, gw, gh, cs, f } = this;
       x.fillStyle = "#070a08"; x.fillRect(0, 0, w, h);
       const lo = -1.5, hi = 1.9;   // a fixed range, so levels never rescale (that was the jitter)
@@ -111,12 +126,13 @@
       if (this.fmin == null || this.snap) { this.fmin = mn; this.fmax = mx; this.snap = false; }
       else { this.fmin += (mn - this.fmin) * 0.02; this.fmax += (mx - this.fmax) * 0.02; }
       if (this.fmax - this.fmin < 0.5) this.fmax = this.fmin + 0.5;
-      const step = (hi - lo) / LEVELS, labels = [];
+      const tight = (lx, ly) => Object.values(this.tags).some((g) => Math.abs(g.x - lx) < 44 && Math.abs(g.y - ly) < 20);
+      const step = (hi - lo) / LEVELS, tags = this.tags, near = {};
       for (let L = 1; L < LEVELS; L++) {
         const iso = lo + L * step, major = L % 5 === 0, c = col((iso - this.fmin) / (this.fmax - this.fmin));
         x.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${major ? 0.85 : 0.5})`; x.lineWidth = major ? 1.6 : 1;
         x.beginPath();
-        let labeled = !major;
+        const tag = tags[L];
         for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
           const a = f[j * gw + i], b = f[j * gw + i + 1], c2 = f[(j + 1) * gw + i + 1], d = f[(j + 1) * gw + i];
           const idx = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (c2 > iso ? 2 : 0) | (d > iso ? 1 : 0);
@@ -135,19 +151,29 @@
             case 5: seg(left, top); seg(bot, right); break;
             case 10: seg(top, right); seg(left, bot); break;
           }
-          // one label per index contour, somewhere in the side gutters where it can be read
-          if (!labeled && (idx === 3 || idx === 12) && (X < w * 0.15 || X > w * 0.86) && Y > h * 0.12 && Y < h * 0.9 && (i * 7 + j * 13 + L) % 11 === 0) {
-            labels.push([X + cs / 2, (left[1] + right[1]) / 2, Math.round((iso - lo) * 120), c]); labeled = true;
-          }
+          // one label per index contour, in a side gutter where it can be read. it keeps its column and
+          // rides up and down with the line; when the line leaves that spot, it fades and finds another
+          if (!major || tag || (idx !== 3 && idx !== 12) || X < 24 || X > w - 24 || !(X < w * 0.15 || X > w * 0.86) || Y < h * 0.12 || Y > h * 0.9) continue;
+          const order = (i * 37 + j * 61 + L * 17) % 101;
+          if ((!near[L] || order < near[L].order) && !tight(X, left[1])) near[L] = { i, x: X, y: left[1], order };
         }
         x.stroke();
       }
       x.font = `11px ${MONO}`; x.textAlign = "center"; x.textBaseline = "middle";
-      for (const [lx, ly, v, c] of labels) {
-        const s = String(v), tw = x.measureText(s).width + 6;
-        x.fillStyle = BG; x.fillRect(lx - tw / 2, ly - 7, tw, 14);
-        x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.85)`; x.fillText(s, lx, ly);
+      for (let L = 5; L < LEVELS; L += 5) {
+        const n = near[L], iso = lo + L * step;
+        let g = tags[L];
+        if (g && !g.lost) { const y = this.follow(g, iso); if (y === null) g.lost = true; else g.y = y; }
+        else if (!g && n && !tight(n.x, n.y)) g = tags[L] = { i: n.i, x: n.x, y: n.y, a: 0, lost: false };
+        if (!g) continue;
+        g.a = Math.max(0, Math.min(1, g.a + (g.lost ? -1 : 1) * fade));
+        if (g.lost && g.a === 0) { delete tags[L]; continue; }
+        const c = col((iso - this.fmin) / (this.fmax - this.fmin)), v = String(Math.round((iso - lo) * 120)), tw = x.measureText(v).width + 6;
+        x.globalAlpha = g.a;
+        x.fillStyle = BG; x.fillRect(g.x - tw / 2, g.y - 7, tw, 14);
+        x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.85)`; x.fillText(v, g.x, g.y);
       }
+      x.globalAlpha = 1;
     },
     frame(t) {
       const dt = this.lastT === null ? 0 : Math.min(0.1, Math.max(0, t - this.lastT)); this.lastT = t;
@@ -160,10 +186,10 @@
       if (this.nextAt === null) this.nextAt = t + MORPH + NEXT_MIN + Math.random() * NEXT_SPAN;
       if (t >= this.nextAt) { this.nextMap(t); this.nextAt = t + MORPH + NEXT_MIN + Math.random() * NEXT_SPAN; }
       if (this.old) { MIX = Math.min(1, (t - this.morphAt) / MORPH); if (MIX >= 1) { this.old = null; FROM = null; } }
-      this.field(t); this.draw();
+      this.field(t); this.draw(dt * 2.5);
       this.now = t;
     },
-    still() { this.field(0); this.draw(); },
+    still() { this.tags = {}; this.field(0); this.draw(); },
     poke(px, py, strong) {
       const t = this.now || 0, last = this.pokes[this.pokes.length - 1];
       if (!strong && last && t - last.t < 0.35) return;
