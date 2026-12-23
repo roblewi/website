@@ -51,14 +51,14 @@
       this.x = x; this.w = w; this.h = h;
       this.cs = w < 700 ? 10 : 12;
       this.gw = Math.ceil(w / this.cs) + 1; this.gh = Math.ceil(h / this.cs) + 1;
-      this.f = new Float32Array(this.gw * this.gh);
+      this.f = new Float32Array(this.gw * this.gh); this.col = new Float64Array(this.gw); this.row = new Float64Array(this.gh);
     },
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h;
       this.pickStyle(); FROM = null; MIX = 1;
       this.cs = w < 700 ? 10 : 12;
       this.gw = Math.ceil(w / this.cs) + 1; this.gh = Math.ceil(h / this.cs) + 1;
-      this.f = new Float32Array(this.gw * this.gh);
+      this.f = new Float32Array(this.gw * this.gh); this.col = new Float64Array(this.gw); this.row = new Float64Array(this.gh);
       this.hills = newHills(); this.old = null; this.nextAt = null; this.morphAt = null;
       this.fmin = null; this.pokes = []; this.ph = Math.random() * 100; this.lastT = null;
       this.ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, a: 0, ta: 0 };   // a hill that glides after the pointer
@@ -81,15 +81,18 @@
       if (this.old) for (const H of this.old) hs.push({ x: H.x, y: H.y, a: H.a * (1 - m), k: 1 / (2 * H.r * H.r) });
       if (this.ptr.a > 0.01) hs.push({ x: this.ptr.x, y: this.ptr.y, a: this.ptr.a, k: 1 / (2 * 0.09 * 0.09) });
       for (const P of this.pokes) { const age = t - P.t; hs.push({ x: P.x, y: P.y, a: P.a * Math.exp(-age / 7) * Math.min(1, age * 2), k: 1 / (2 * 0.07 * 0.07) }); }
-      const T = t * 0.02 + this.ph;
-      for (let j = 0; j < gh; j++) {
-        const y = (j * cs) / h;
-        for (let i = 0; i < gw; i++) {
-          const x = (i * cs) / w;
-          let v = 0.35 * Math.sin(x * asp * 3.1 + T) * Math.cos(y * 2.7 - T * 0.7) + 0.2 * Math.sin((x * asp + y) * 5.3 - T * 1.3);
-          for (const H of hs) { const dx = (x - H.x) * asp, dy = y - H.y; v += H.a * Math.exp(-(dx * dx + dy * dy) * H.k); }
-          f[j * gw + i] = v;
-        }
+      // every term is a function of x times a function of y (or, for the slanted wave, a sum of two such
+      // products), so the exponentials and sines are done once per column and once per row, not per cell
+      const T = t * 0.02 + this.ph, col = this.col, row = this.row;
+      f.fill(0);
+      const add = (a) => { for (let j = 0, k = 0; j < gh; j++) { const r = a * row[j]; for (let i = 0; i < gw; i++, k++) f[k] += r * col[i]; } };
+      const fill = (fx, fy) => { for (let i = 0; i < gw; i++) col[i] = fx((i * cs) / w); for (let j = 0; j < gh; j++) row[j] = fy((j * cs) / h); };
+      fill((x) => Math.sin(x * asp * 3.1 + T), (y) => Math.cos(y * 2.7 - T * 0.7)); add(0.35);
+      fill((x) => Math.sin(x * asp * 5.3 - T * 1.3), (y) => Math.cos(y * 5.3)); add(0.2);
+      fill((x) => Math.cos(x * asp * 5.3 - T * 1.3), (y) => Math.sin(y * 5.3)); add(0.2);
+      for (const H of hs) {
+        fill((x) => Math.exp(-(((x - H.x) * asp) ** 2) * H.k), (y) => Math.exp(-((y - H.y) ** 2) * H.k));
+        add(H.a);
       }
     },
     move(dt) {
