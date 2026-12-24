@@ -40,6 +40,7 @@
     ["allin", "all in", "on ruin, stop nibbling.", "bet the whole stack on one spin."],
     ["comeback", "comeback kid", "on ruin, find the player who came back from the brink.", "followed the night's biggest comeback."],
     ["mate", "1-0", "watch a famous game to the very end.", "watched a famous game to its result."],
+    ["builder", "constructor", "on crossword, see how it's made. all of it.", "watched a crossword fill the page from nothing."],
     ["fence", "on the fence", "on eigen, find the line between spinning and not.", "balanced a matrix between a spiral and a node."],
     ["sigma", "off the line", "on zeta, step off one half.", "moved zeta off the critical line."],
     ["aloud", "раз, два, три", "on numerals, the corner button.", "counted the seconds aloud in eight languages."],

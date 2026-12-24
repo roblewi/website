@@ -8,6 +8,8 @@
  * across entry and the down entry alike, though not always the same way (♥ is HEART in
  * SWEETHEART and LOVE in CLOVER; 8 is EIGHT or ATE; 4 is FOUR or FOR). no answer appears twice
  * on the page, and no two answers share a stem (SURF and SURFACE, PLAY and PLAYER).
+ * the corner button shows the same builder at work on an empty page: the slot it is looking at,
+ * the words that fit it, and why most of them don't make it.
  */
 (function () {
   "use strict";
@@ -73,13 +75,19 @@
     // a new window size: the same grid, the cells resized so its columns still span the screen
     // (if the cells would get far from their natural size it starts a fresh grid instead)
     resize(x, w, h) {
-      if (!this.rows) return this.setup(x, w, h);
+      if (!this.rows || this.lab) return this.setup(x, w, h);
       const nat = Math.max(26, Math.round(w / (w < 700 ? 13 : 34))), c = w / (this.cols - 1);
       if (c / nat > 1.4 || nat / c > 1.4) return this.setup(x, w, h);
       this.off *= c / this.c; this.x = x; this.w = w; this.h = h; this.c = c;
       this.ensure();
     },
     accent: GOLD, bg: BG,
+    action: {
+      label: () => (scene.lab ? "a finished one" : "how it's made"),
+      run() { scene.lab = scene.lab ? null : {}; scene.setup(scene.x, scene.w, scene.h); },
+    },
+    share() { return this.lab ? "made" : ""; },
+    open(s) { if (s === "made") { this.lab = {}; this.setup(this.x, this.w, this.h); if (window.RLSyncAction) window.RLSyncAction(); } },
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h;
       this.c = Math.max(26, Math.round(w / (w < 700 ? 13 : 34)));
@@ -87,8 +95,11 @@
       this.rows = new Map(); this.off = 0; this.gen = 0; this.lastT = null;
       this.words = []; this.live = new Map(); this.gone = [];
       this.fills = []; this.pops = []; this.num = 0; this.numbered = 0; this.drawn = -1;
-      this.ensure();
+      if (this.lab) this.lab = { ev: [], i: 0, at: null, dry: 0, full: null, log: [], n: { slots: 0, read: 0, laid: 0, none: 0, dupe: 0, back: 0 } };
+      else this.ensure();
     },
+    // what the builder is doing, kept only while someone is watching (see build)
+    note(kind, o) { if (this.lab) { o.kind = kind; this.lab.ev.push(o); } },
     cell(r, c) { const R = this.rows.get(r); return R ? R[c] : null; },
     set(r, c, ch) { if (!this.rows.has(r)) this.rows.set(r, new Array(this.cols).fill(null)); this.rows.get(r)[c] = { ch, shown: 0 }; },
     letter(r, c) { if (c < 0 || c >= this.cols) return "#"; const v = this.cell(r, c); return v ? v.ch : ""; },
@@ -126,13 +137,17 @@
         }
         lists.push(BY[len]);
       }
+      const look = this.lab && { down, pat, at: pat.map((_, i) => [r0 + dr * i, c0 + dc * i]), read: 0, fits: [] };
+      if (look) this.note("look", look);
       for (const list of lists) {
         if (!list) continue;
         const start = (Math.random() * list.length) | 0;
         for (let k = 0; k < list.length; k++) {
           const E = list[(start + k) % list.length], wd = E.t; let ok = true;
           for (let i = 0; i < len && ok; i++) if (pat[i] !== "." && pat[i] !== wd[i]) ok = false;
-          if (!ok || this.taken(E.a)) continue;
+          if (look) { look.read++; if (ok) look.fits.push(wd); }
+          if (!ok) continue;
+          if (this.taken(E.a)) { this.note("dupe", { a: E.a }); continue; }
           const cells = [], fresh = [], ri = wd.findIndex(isReb);
           for (let i = 0; i < len; i++) {
             const r = r0 + dr * i, c = c0 + dc * i;
@@ -141,15 +156,16 @@
             cells.push([r, c]);
           }
           const W = { cells, word: E.a, down, done: false, reb: ri };
-          this.words.push(W); this.reserve(E.a);
+          this.words.push(W); this.reserve(E.a); this.note("laid", { cells, t: wd, a: E.a, reb: ri >= 0 });
           // a rebus square must be shared: if this entry brought a new one, an entry the other way
           // has to read the same symbol through it, or the entry is taken back, reservation and all
           if (ri >= 0 && fresh.includes(ri) && !this.crossRebus(cells[ri][0], cells[ri][1], !down, frozen)) {
-            this.unlay(W, fresh); continue;
+            this.unlay(W, fresh); this.note("back", { cells, t: wd, a: E.a }); continue;
           }
           return true;
         }
       }
+      this.note("none", { look });
       return false;
     },
     unlay(W, fresh) {
@@ -167,6 +183,95 @@
       }
       return false;
     },
+    throwWord(lo, hi, frozen) {                         // one slot at random between two rows
+      const down = Math.random() < 0.5, len = 3 + ((Math.pow(Math.random(), 1.5) * 7) | 0);   // longer entries make livelier fill
+      const r = lo + ((Math.random() * (hi - lo)) | 0) - (down ? ((Math.random() * len) | 0) : 0), c = (Math.random() * this.cols) | 0;
+      return this.tryWord(r, c, down, len, frozen, Math.random() < 0.97);
+    },
+    // the builder in slow motion. the real tryWord runs once, leaving notes, and the notes are played
+    // back one at a time; slots ruled out by their neighbors alone go by unseen
+    build(t) {
+      const L = this.lab, rows = Math.ceil(this.h / this.c);
+      if (L.full !== null) { if (t - L.full > 9) this.setup(this.x, this.w, this.h); return this.drawBuild(t); }
+      if (L.at === null) {
+        L.ev = []; L.i = 0;
+        for (let k = 0; k < 400 && !L.ev.length; k++) {
+          L.n.slots++; L.dry++;
+          if (!this.words.length) this.tryWord((rows / 2) | 0, 1, false, 7, 0, false);
+          else this.throwWord(0, rows, 0);
+          // once the page is nearly full most slots lead nowhere: count those, show one in thirty
+          if (L.dry > 120 && Math.random() < 0.97 && !L.ev.some((e) => e.kind === "laid")) { for (const e of L.ev) this.tally(e); L.ev = []; }
+        }
+        if (L.ev.length) { L.at = t; if (L.ev.some((e) => e.kind === "laid")) L.dry = 0; }
+        if (L.dry > 5000) { L.full = t; if (window.RLAch) window.RLAch.unlock("builder"); }
+      }
+      while (L.at !== null) {
+        const e = L.ev[L.i], d = this.span(e);
+        if (!e.said) { e.said = true; this.tell(e); }
+        if (t < L.at + d) break;
+        L.at += d;
+        if (++L.i >= L.ev.length) {
+          L.at = null;
+          for (const [r, R] of this.rows) R.forEach((v, c) => {
+            if (!v || v.built) return;
+            v.built = 1;
+            if (isReb(v.ch)) this.pops.push({ t, r, c, ch: v.ch, col: c / this.cols });
+          });
+        }
+      }
+      this.drawBuild(t);
+    },
+    // seconds an event stays up: slow for the first few entries, then quicker as the page fills
+    span(e) {
+      const q = 1.4 * Math.max(0.12, Math.pow(0.96, this.words.length));
+      return { look: 0.25 + Math.min(12, (e.fits || []).length) * 0.09, dupe: 0.5, laid: 0.45, none: 0.25, back: 0.8 }[e.kind] * q;
+    },
+    tally(e) {
+      const n = this.lab.n;
+      if (e.kind === "look") n.read += e.read; else if (e.kind === "back") { n.back++; n.laid--; } else n[e.kind]++;
+    },
+    tell(e) {
+      this.tally(e);
+      const L = this.lab, p = (l) => l.pat.map((x) => (x === "." ? "·" : x)).join("");
+      if (e.kind === "look") L.look = e;
+      if (e.kind === "none") L.log.push([p(e.look), e.look.fits.length ? "none that will do" : "no such word", "#d98079"]);
+      if (e.kind === "dupe") L.log.push([e.a.toLowerCase(), "too close to one that's here", "#d98079"]);
+      if (e.kind === "back") L.log.push([e.a.toLowerCase(), "nothing crosses its symbol, taken back", GOLD]);
+      if (e.kind === "laid") L.log.push([p(L.look && L.look.fits.includes(e.t) ? L.look : { pat: e.t }), e.a.toLowerCase(), e.reb ? GOLD : "#8fc7a1"]);
+      while (L.log.length > 5) L.log.shift();
+    },
+    drawBuild(t) {
+      const { x, w, h, c, lab: L } = this, ox = (w - this.cols * c) / 2;
+      x.fillStyle = BG; x.fillRect(0, 0, w, h);
+      const sq = (r, cc, fill, ch, ink) => {
+        const px = ox + cc * c, y = r * c; x.fillStyle = fill; x.fillRect(px + 0.5, y + 0.5, c - 1, c - 1);
+        if (!ch) return;
+        const n = ch.length, fs = Math.round(n > 1 ? Math.min(c * 0.55, (c * 0.92) / (n * 0.62)) : c * 0.55);
+        x.fillStyle = ink; x.font = `${fs}px ${SANS}`; x.textAlign = "center"; x.textBaseline = "alphabetic";
+        x.fillText(isReb(ch) && n === 1 ? ch + "︎" : ch, px + c / 2, y + c * 0.5 + x.measureText("H").actualBoundingBoxAscent / 2);
+      };
+      for (const [r, R] of this.rows) for (let cc = 0; cc < this.cols; cc++) { const v = R[cc]; if (v && v.built) sq(r, cc, "#151a21", v.ch, isReb(v.ch) ? GOLD : "rgba(236,232,220,0.8)"); }
+      if (L.at !== null) {
+        const e = L.ev[L.i], on = [];                   // entries this turn has put down and not taken back
+        for (const f of L.ev.slice(0, L.i + 1)) { if (f.kind === "laid") on.push(f); if (f.kind === "back" && f !== e) on.splice(on.findIndex((g) => g.a === f.a), 1); }
+        for (const f of on) f.cells.forEach(([r, cc], i) => sq(r, cc, f.reb ? "rgba(242,209,107,0.22)" : "rgba(120,190,140,0.25)", f.t[i], isReb(f.t[i]) ? GOLD : "#ece8dc"));
+        if (e.kind === "look") {
+          const k = Math.min(1, (t - L.at) / this.span(e)), f = e.fits[Math.min(e.fits.length - 1, (k * Math.min(12, e.fits.length)) | 0)];
+          e.at.forEach(([r, cc], i) => { const set = e.pat[i] !== "."; sq(r, cc, set ? "rgba(140,190,240,0.42)" : "rgba(140,190,240,0.18)", set ? e.pat[i] : f && f[i], set ? "#fff" : "rgba(236,232,220,0.55)"); });
+        }
+        if (e.kind === "none") e.look.at.forEach(([r, cc], i) => sq(r, cc, "rgba(217,128,121,0.25)", e.look.pat[i] === "." ? "" : e.look.pat[i], "#ece8dc"));
+        if (e.kind === "back") e.cells.forEach(([r, cc], i) => sq(r, cc, "rgba(217,128,121,0.35)", e.t[i], "#ece8dc"));
+      }
+      // the tally, in the corner
+      const n = L.n, f = Math.max(11, Math.min(13, w / 90)), lh = f * 1.5, k = (v) => v.toLocaleString("en-US");
+      const lines = [`${k(n.slots)} slots tried`, `${k(n.read)} words read`, `${k(n.laid)} laid, ${k(n.none)} slots given up`, `${k(n.dupe)} too close to another`, `${k(n.back)} taken back`];
+      x.font = `${f}px ${MONO}`; x.textAlign = "left"; x.textBaseline = "alphabetic";
+      const log = L.full !== null ? [["", "full", GOLD]] : L.log.slice(), W = Math.min(w - 16, Math.max(...lines.map((s) => x.measureText(s).width), ...log.map(([a, b]) => x.measureText(a + "  " + b).width), f * 21) + 20), H = lh * 10.6 + 8;
+      const y0 = h - H - (w < 700 ? 62 : 14);
+      x.fillStyle = "rgba(7,9,12,0.9)"; x.fillRect(8, y0, W, H);
+      x.fillStyle = "rgba(200,210,225,0.75)"; lines.forEach((s, i) => x.fillText(s, 18, y0 + lh * (i + 1.1)));
+      log.forEach(([a, b, col], i) => { const y = y0 + lh * (i + 6.5); x.fillStyle = "rgba(200,210,225,0.95)"; x.fillText(a, 18, y); x.fillStyle = col; x.fillText(b, 18 + (a ? x.measureText(a + "  ").width : 0), y); });
+    },
     ensure() {                                          // keep a band of grid built below the screen
       const bottom = Math.ceil((this.off + this.h) / this.c), need = bottom + 2 * BAND;
       while (this.gen < need) {
@@ -174,11 +279,7 @@
         const frozen = this.gen === 0 ? 0 : Math.max(this.gen - 5, this.drawn + 1);
         const lo = Math.max(frozen, this.gen - 3), hi = this.gen + BAND;
         if (!this.words.length) this.tryWord(1, 2, false, 7, 0, false);
-        for (let a = 0; a < 3200; a++) {
-          const down = Math.random() < 0.5, len = 3 + ((Math.pow(Math.random(), 1.5) * 7) | 0);   // longer entries make livelier fill
-          const r = lo + ((Math.random() * (hi - lo)) | 0) - (down ? ((Math.random() * len) | 0) : 0), c = (Math.random() * this.cols) | 0;
-          this.tryWord(r, c, down, len, frozen, Math.random() < 0.97);
-        }
+        for (let a = 0; a < 3200; a++) this.throwWord(lo, hi, frozen);
         this.gen = hi;
       }
       // prune what has scrolled far off the top. its answers stay reserved until they are a screen
@@ -226,6 +327,7 @@
     },
     frame(t) {
       const dt = this.lastT === null ? 0 : Math.min(0.1, t - this.lastT); this.lastT = t; this.now = t;
+      if (this.lab) return this.build(t);
       this.off += SPEED * dt; this.ensure();
       if (this.fills.length < (this.w < 700 ? 2 : 4) && Math.random() < 0.04) this.startFill(t);
       const done = [];
@@ -292,8 +394,9 @@
         x.fillStyle = `rgba(242,209,107,${al})`; x.fillText(s.toLowerCase(), px + c / 2, ty);
       }
     },
-    still() { this.lastT = null; for (let i = 0; i < 40; i++) { this.startFill(i); } for (const F of this.fills) F.W.cells.forEach(([r, c]) => { const v = this.cell(r, c); if (v) v.shown = 1; }); this.fills = []; this.draw(0); },
+    still() { if (this.lab) { this.lab = null; this.setup(this.x, this.w, this.h); if (window.RLSyncAction) window.RLSyncAction(); } this.lastT = null; for (let i = 0; i < 40; i++) { this.startFill(i); } for (const F of this.fills) F.W.cells.forEach(([r, c]) => { const v = this.cell(r, c); if (v) v.shown = 1; }); this.fills = []; this.draw(0); },
     tap(px, py) {
+      if (this.lab) return;
       const ox = (this.w - this.cols * this.c) / 2, r = Math.floor((py + this.off) / this.c), cc = Math.floor((px - ox) / this.c);
       const W = this.words.find((V) => !V.done && V.cells.some(([a, b]) => a === r && b === cc));
       if (W) this.startFill(this.now || 0, W);

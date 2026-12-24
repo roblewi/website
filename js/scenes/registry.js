@@ -18,7 +18,7 @@
     { name: "squares", group: "chess", hint: "a knight's tour above, eight queens below", files: ["/js/scenes/queens.js?v=7", "/js/scenes/tour.js?v=9", "/js/scenes/squares.js?v=3"] },
     // words
     { name: "flap", group: "words", hint: "a split-flap board of rare words and equations" },
-    { name: "crossword", group: "words", hint: "a crossword that goes on forever", files: ["/js/scenes/crossword.js?v=9"] },
+    { name: "crossword", group: "words", hint: "a crossword that goes on forever", files: ["/js/scenes/crossword.js?v=10"] },
     { name: "verse", group: "words", hint: "poems written out by hand", files: ["/js/scenes/verse.js?v=9"] },
     { name: "anagram", group: "words", hint: "same letters, new phrase", preview: true, files: ["/js/scenes/anagram.js?v=4"] },
     { name: "numerals", group: "words", hint: "the time in ten number systems", files: ["/js/scenes/numerals.js?v=4"] },

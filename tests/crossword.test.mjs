@@ -139,4 +139,18 @@ console.log(`    ${(stats.words / stats.grids).toFixed(0)} entries and ${(stats.
 console.log("    lengths", JSON.stringify(stats.lens));
 console.log("    symbols", JSON.stringify(stats.syms));
 console.log("    e.g.", [...stats.pairs].join(", "));
+test("how it's made: plays the real builder until the page is full, and the tally adds up", () => {
+  const x = new Proxy({}, { get: (o, k) => (k === "measureText" ? () => ({ width: 9, actualBoundingBoxAscent: 8 }) : () => {}), set: () => true });
+  for (const [w, h, seed] of [[1740, 900, 5], [390, 800, 6]]) {
+    const sc = load(seed); sc.setup(x, w, h); sc.action.run(); assert.equal(sc.share(), "made");
+    let t = 0; while (sc.lab.full === null && t < 200) sc.frame(t += 1 / 30);
+    assert.notEqual(sc.lab.full, null, "fills the page within a few minutes");
+    const n = sc.lab.n, all = [...sc.rows.values()].flat().filter(Boolean);
+    assert.equal(n.laid, sc.words.length, "entries laid less entries taken back");
+    assert.ok(all.every((v) => v.built && (v.a || v.d)), "every square was shown and belongs to an entry");
+    assert.equal(new Set(sc.words.map((W) => W.word)).size, sc.words.length);
+    sc.action.run(); assert.equal(sc.lab, null); assert.equal(sc.share(), ""); assert.ok(sc.words.length > n.laid, "the endless one is back");
+  }
+});
+
 console.log(`${passed} passed`);
