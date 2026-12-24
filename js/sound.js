@@ -600,6 +600,19 @@
         }
       } };
     },
+    // sand: a hush of falling grains, louder the more cells are toppling, and a grain of your own as a
+    // small knock, with a low bell under it when it brings down a thousand
+    sand(S, sc) {
+      const fall = S.hiss({ type: "bandpass", f: 1800, q: 0.5, send: 0.3 }); let was = null, av = null, rung = null;
+      return { frame() {
+        if (!sc.b) return;
+        const T = sc.b.topples, k = was === null || T < was ? 0 : T - was; was = T;
+        const u = Math.min(1, Math.log10(1 + k) / 5); fall.set(900 + 2200 * u, 0.018 * u * u, 0.12);
+        if (sc.av && sc.av !== av) S.knock(hz(76), { v: 0.02 });
+        av = sc.av;
+        if (av && av.one && av !== rung && T - av.from >= 1000) { rung = av; S.bell(hz(45), { v: 0.025, d: 3, send: 0.6 }); }
+      } };
+    },
     // ruin: the ball going round the wheel each spin; a thud for each bust, a bell for each winner
     ruin(S) {
       let spin = null, ends = [];

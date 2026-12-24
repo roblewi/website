@@ -47,6 +47,7 @@
     ["boil", "heat death", "on strata, turn the heat all the way up.", "heated the gases until the layers mixed."],
     ["penrose", "five-fold", "on penrose, the corner button.", "colored the penrose tiles by direction."],
     ["instep", "in step", "on pendulums, wait for the whole minute.", "watched the pendulums fall back into step."],
+    ["straw", "the last straw", "on sand, one grain can do it.", "set off a thousand topplings with a single grain."],
     ["pegs", "eppur si muove", "on foucault, let the pendulum knock down every peg.", "watched the floor turn under a pendulum until every peg fell."],
     ["chime", "carillon", "on pendulums, turn the sound on.", "heard the pendulums play."],
     ["home", "you are here", "on earth, put your city on the map.", "added a city to the map for everyone."],

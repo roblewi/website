@@ -353,10 +353,36 @@ test("a tap on the tour's board starts there and restarts its clock", () => {
   assert.equal(T.start, 36); assert.ok(Math.abs(T.t0 - T.now) < 1e-9); assert.equal(T.steps[T.steps.length - 1].path[0], 36);
 });
 
+// ---------- sand ----------
+const SAND = ["js/scenes/sand.js"];
+test("sand: the order of toppling doesn't matter, and no grain is lost", () => {
+  const { board, sweep, drop } = sceneOf("sand", SAND), a = board(40, 30, 0), b = board(40, 30, 0), n = 9000;
+  drop(a, 14, 11, n); while (sweep(a));
+  for (let i = 0; i < n; i++) { drop(b, 14, 11, 1); if (i % 7 === 0) sweep(b); } while (sweep(b));
+  assert.deepEqual([...a.g], [...b.g]); assert.equal(a.topples, b.topples); assert.equal(a.fell, b.fell); assert.ok(a.fell > 0);
+  assert.ok(a.g.every((v) => v >= 0 && v < 4)); assert.equal(a.g.reduce((s, v) => s + v, 0) + a.fell, n);
+});
+test("sand: the board it calls zero is the identity, and a quarter of it is enough to find it", () => {
+  const { board, sweep } = sceneOf("sand", SAND), W = 24, H = 16;
+  const rest = (b) => { b.box = [1, 1, b.W, b.H]; while (sweep(b)); return b; }, inside = (b, f) => { for (let y = 1; y <= b.H; y++) for (let x = 1; x <= b.W; x++) { const i = y * b.S + x; b.g[i] = f(b.g[i], i); } };
+  const find = (b) => { rest(b); inside(b, (v) => 6 - v); return rest(b); }, zero = find(board(W, H, 6)), q = find(board(W / 2, H / 2, 6, true));
+  for (let y = 1; y <= H; y++) for (let x = 1; x <= W; x++) assert.equal(zero.g[y * zero.S + x], q.g[Math.min(y, H + 1 - y) * q.S + Math.min(x, W + 1 - x)]);
+  assert.equal(zero.topples, q.topples);
+  for (let k = 0; k < 5; k++) {                      // a full board with extra grains on it settles to a pile that keeps coming back
+    const p = board(W, H, 3); inside(p, (v, i) => v + ((i * (k + 3)) % 5)); rest(p); const was = [...p.g];
+    inside(p, (v, i) => v + zero.g[i]); assert.deepEqual([...rest(p).g], was);
+  }
+});
+test("sand: the straw needs one grain and a thousand topplings", () => {
+  const s = sceneOf("sand", SAND); mount(s); s.begin("pile"); s.b = s.board(s.W, s.H, 3); s.b.box = [s.W, s.H, 0, 0];
+  s.phase = "grown"; s.grain(700, 400, 1); for (let i = 0; i < 60; i++) s.step(1 / 30);
+  assert.ok(s.last.one && s.last.n >= 1000); assert.ok(s._env.unlocked.includes("straw"));
+});
+
 // ---------- every scene, animated and still, switched back and forth part way through ----------
 const SWEEP = [
   ["shuffle", SHUFFLE], ["pi", PI], ["ulam", ULAM], ["ruin", RUIN], ["anagram", ["js/scenes/anagram.js"]], ["verse", ["js/scenes/verse.js"]],
-  ["pendulums", ["js/scenes/pendulums.js"]], ["squares", ["js/scenes/queens.js", "js/scenes/tour.js", "js/scenes/squares.js"]],
+  ["pendulums", ["js/scenes/pendulums.js"]], ["sand", ["js/scenes/sand.js"]], ["squares", ["js/scenes/queens.js", "js/scenes/tour.js", "js/scenes/squares.js"]],
 ];
 for (const [name, files] of SWEEP) {
   test(`${name}: finite drawing and clean text through motion on, off, and on again`, () => {

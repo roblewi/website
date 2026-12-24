@@ -132,6 +132,7 @@
     pendulums: "click to restart",
     foucault: "drag the globe",
     dragon: "click for next curve",
+    sand: "hold to pour",
     ulam: "click to switch spirals",
     pi: "seven ways to find pi",
     galton: "hold the corner button",
