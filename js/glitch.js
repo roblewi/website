@@ -33,6 +33,7 @@
   // parked scenes: out of rotation and the picker (marked preview), still reachable by ?bg= link
   const PARKED = { anagram: "flap" };
   let askedBg = new URLSearchParams(location.search).get("bg");
+  let askedAt = new URLSearchParams(location.search).get("at");   // which matrix, which attractor: the scene reads it (open) and writes it (share)
   try {
     const b0 = RLStore.get("glitch-bg"), to = RENAMED[b0] || (askedBg !== b0 && PARKED[b0]);
     if (to) RLStore.set("glitch-bg", to);
@@ -772,6 +773,7 @@ SOFTWARE.
     const r = Math.min(window.devicePixelRatio || 1, 2), k = window.RLK = uiScale();
     sc.width = Math.round(window.innerWidth * r); sc.height = Math.round(window.innerHeight * r);
     sx.setTransform(r * k, 0, 0, r * k, 0, 0);
+    if (askedAt && MODES[mode] === askedBg && scene().open) { scene().open(askedAt); askedAt = null; }
     scene().setup(sx, window.innerWidth / k, window.innerHeight / k);
   }
   // the size the current scene was laid out at; a zoom only changes how big it's drawn

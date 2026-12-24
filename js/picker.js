@@ -6,7 +6,7 @@
  * it also holds "explore": the page panels fade away so the background has the whole screen,
  * with a pill at the top that gives one cue and leads back. esc, the pill, or the picker
  * button end it. ?bg=name in a link opens on that scene (glitch.js reads it); the picker's
- * "copy link" makes one.
+ * "copy link" makes one, with &at= for the scenes that can say which matrix, curve, or attractor is up.
  */
 (function () {
   "use strict";
@@ -99,7 +99,8 @@
     if (act.dataset.do === "close") close();
     else if (act.dataset.do === "explore") { close(false); explore(true); }
     else if (act.dataset.do === "link") {
-      const url = location.origin + location.pathname + "?bg=" + encodeURIComponent(current());
+      const sc = (window.RLScenes || {})[current()], at = sc && sc.share ? sc.share() : "";   // the matrix or the attractor on screen, not just the name
+      const url = location.origin + location.pathname + "?bg=" + encodeURIComponent(current()) + (at ? "&at=" + encodeURIComponent(at) : "");
       const done = () => { act.textContent = "copied"; setTimeout(() => { act.textContent = "copy link"; }, 1600); };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => { act.textContent = url; });
       else act.textContent = url;

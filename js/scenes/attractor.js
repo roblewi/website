@@ -266,12 +266,19 @@
       // the first one is always violet with orange highlights; "another" walks through the rest
       let k = this.count ? (this.count + (this.k0 || 0)) % RAMPS.length : 0; this.count = (this.count || 0) + 1;
       if (this.count === 2) this.k0 = (Math.random() * (RAMPS.length - 1)) | 0;
-      const P = pickParams(), L = { p: P, road: road(P), box: center(P), k, born: t, dying: null, ph: [Math.random() * 6.28, Math.random() * 6.28],
-        om: [0.07 + Math.random() * 0.05, 0.05 + Math.random() * 0.05], size: 1, ex: 0, life: 40 + Math.random() * 20 };
+      const G = this.given; if (G) { k = G.k; this.given = null; }                 // one that came in a link
+      const P = G ? G.p : pickParams(), L = { p: P, road: road(P), box: center(P), k, born: t, dying: null, ph: [Math.random() * 6.28, Math.random() * 6.28],
+        om: [0.07 + Math.random() * 0.05, 0.05 + Math.random() * 0.05], size: 1, ex: 0, life: (G ? 100 : 40) + Math.random() * 20 };
       if (fx == null) { fx = S.hx; fy = S.hy; }          // "another" passes null: that once put the center at the top-left corner
       this.place(L, S, fx, fy);
       L.col = RAMPS[k].map(c => c.map(v => v / 255));
       S.L = L; S.fresh = true;
+    },
+    // a link to the newest one: its four numbers and its colors. the link keeps enough digits that it's the same shape
+    share() { const L = !this.fb && this.slots && this.slots.map((S) => S.L).filter((q) => q && q.dying === null).pop(); return L ? L.p.map((v) => +v.toFixed(4)).join("_") + "_" + L.k : ""; },
+    open(s) {
+      const m = s.split("_").map(Number), p = m.slice(0, 4), k = m[4];
+      if (m.length === 5 && s.length < 60 && p.every((v) => Math.abs(v) <= 2.5) && RAMPS[k] && chaotic(...p, 4000)) this.given = { p, k };
     },
     params(L, t) {                                    // the drift, plus the pointer's lean, at time t
       const age = t - L.born;

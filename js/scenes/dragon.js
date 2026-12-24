@@ -48,6 +48,7 @@
     { name: "alternate folding", gens: 14, angle: Math.PI / 2, alt: true, rule: "fold the strip again, each fold the other way to the last", fact: "none crossing", grow: heighway },
   ];
   const bbox = (Q) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [a, b] of Q) { if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; } return [x0, x1, y0, y1]; };
+  const slug = (n) => n.normalize("NFD").replace(/[^a-z ]/g, "").replace(/ /g, "-");
   const scene = {
     accent: "#7ad7f0", bg: BG,
     // a new window size: the same curve at the same generation, reframed
@@ -56,9 +57,12 @@
       this.x = x; this.w = w; this.h = h; this.view = null; this.plan();
     },
     setup(x, w, h) { this.x = x; this.w = w; this.h = h; this.pal = (Math.random() * PALS.length) | 0; this.ci = this.ci === undefined ? (Math.random() * CURVES.length) | 0 : this.ci; this.reset(null); },
+    // a link to this curve, folded this way round
+    share() { return this.C ? slug(this.C.name) + (this.C.sign ? "" : this.sign > 0 ? "_l" : "_r") : ""; },
+    open(s) { const [n, side] = s.split("_"), i = CURVES.findIndex((c) => slug(c.name) === n); if (i >= 0) { this.ci = i; this.hand = side === "l" ? 1 : side === "r" ? -1 : 0; } },
     reset(t) {
       this.C = CURVES[this.ci];
-      this.pts = (this.C.start || [[0, 0], [1, 0]]).map((p) => p.slice()); this.gen = 0; this.t0 = t; this.sign = this.C.sign || (Math.random() < 0.5 ? 1 : -1);
+      this.pts = (this.C.start || [[0, 0], [1, 0]]).map((p) => p.slice()); this.gen = 0; this.t0 = t; this.sign = this.C.sign || this.hand || (Math.random() < 0.5 ? 1 : -1); this.hand = 0;
       this.view = null; this.plan();
     },
     // the frame for this generation's swing: every pose from start to finish fits, decided once

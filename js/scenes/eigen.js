@@ -84,6 +84,7 @@
       for (let i = 0; i < this.N; i++) this.spawn(i);
       this.A = KINDS[(Math.random() * KINDS.length) | 0](); this.from = this.A; this.to = this.A;
       this.t0 = null; this.trail = []; this.hand = null; this.held = null;
+      if (this.given) { this.set(this.given); this.given = null; }
       x.fillStyle = `rgb(${BG})`; x.fillRect(0, 0, w, h);
     },
     spawn(i) {
@@ -110,6 +111,9 @@
       return this.A;
     },
     set(M) { this.A = M; this.from = this.to = M; this.hand = this.t || 0; },
+    // a link to this matrix, and opening one (js/picker.js, js/glitch.js)
+    share() { return this.to ? this.to.flat().map((v) => +v.toFixed(2)).join("_") : ""; },
+    open(s) { const m = s.split("_").map(Number); if (m.length === 4 && s.length < 40 && m.every((v) => Math.abs(v) <= 3)) this.given = [[m[0], m[1]], [m[2], m[3]]]; },
     // what is under (px, py): the plane, or one of the entries
     grip(px, py) {
       const g = this.grid; if (!g) return null;

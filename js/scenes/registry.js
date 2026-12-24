@@ -30,7 +30,7 @@
     { name: "tonnetz", group: "math", hint: "chords walking euler's lattice", files: ["/js/scenes/tonnetz.js?v=10"] },
     { name: "pendulums", group: "math", hint: "a pendulum wave", files: ["/js/scenes/pendulums.js?v=5"] },
     { name: "foucault", group: "math", hint: "a pendulum the earth turns under, at your latitude", files: ["/js/scenes/foucault.js?v=3"] },
-    { name: "dragon", group: "math", hint: "curves that grow by copying themselves", files: ["/js/scenes/dragon.js?v=6"] },
+    { name: "dragon", group: "math", hint: "curves that grow by copying themselves", files: ["/js/scenes/dragon.js?v=7"] },
     { name: "ulam", group: "math", hint: "primes on a spiral", files: ["/js/scenes/ulam.js?v=4"] },
     // chance
     { name: "pi", group: "chance", hint: "seven ways to find π: needles, polygons, colliding blocks, coprime pairs, a rolling wheel, the agm, and lattice points", files: ["/js/scenes/pi.js?v=13"] },
