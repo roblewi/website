@@ -36,6 +36,7 @@
     ["fourier", "convergence", "on fourier, take the circles away.", "drew a shape with one circle."],
     ["ghosts", "sixth sense", "on fourier, there's more than one shape if you ask.", "turned the ghosts on."],
     ["broke", "first one out", "on ruin, keep an eye on the gold line.", "watched the martingale player go broke before anyone else."],
+    ["allin", "all in", "on ruin, stop nibbling.", "bet the whole stack on one spin."],
     ["comeback", "comeback kid", "on ruin, find the player who came back from the brink.", "followed the night's biggest comeback."],
     ["mate", "1-0", "watch a famous game to the very end.", "watched a famous game to its result."],
     ["fence", "on the fence", "on eigen, find the line between spinning and not.", "balanced a matrix between a spiral and a node."],

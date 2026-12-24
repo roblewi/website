@@ -252,6 +252,20 @@ test("ruin: gold is first to go broke only when alone", () => {
   assert.equal(ruinAt(false).goldFirst, true);
   assert.equal(ruinAt(true).goldFirst, false, "a tie on the same spin is not 'before anyone else'");
 });
+test("ruin: every stake doubles up as often as the formula says, and the biggest most often", () => {
+  const r = 19 / 18, th = (k) => (1 - r ** (10 / k)) / (1 - r ** (20 / k)); let last = 0;
+  for (const k of [1, 2, 5, 10]) {
+    const s = sceneOf("ruin", RUIN, { seed: 7 + k }); mount(s);
+    if (k > 1) s.open(String(k)); assert.equal(s.stake, k); assert.equal(s.share(), k > 1 ? String(k) : "");
+    for (let n = 0; n < 160; n++) { s.night(); while (s.players.some((p) => !p.end)) s.tick(); assert.ok(s.players.every((p) => p.b === 0 || p.b === 20)); }
+    const { up, all } = s.total, se = Math.sqrt(0.25 / all);
+    assert.equal(all, 160 * 59);
+    assert.ok(Math.abs(up / all - th(k)) < 4 * se, `stake ${k}: ${up / all} against ${th(k)}`);
+    assert.ok(th(k) > last); last = th(k);
+    assert.equal(s._env.unlocked.includes("allin"), k === 10);
+  }
+  const s = sceneOf("ruin", RUIN); mount(s); s.open("3"); assert.equal(s.stake, 1, "only the stakes on the button");
+});
 test("ruin: the achievement fires only when its description holds", () => {
   for (let seed = 1; seed <= 40; seed++) {
     const s = sceneOf("ruin", RUIN, { seed }); const x = mount(s);

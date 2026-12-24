@@ -150,7 +150,7 @@ test("the shutter with motion off takes one frame, the camera's included", async
 
 test("a link can carry which matrix, curve, or attractor, and a bad one is ignored", async () => {
   const say = (t, n) => t.page.evaluate((x) => window.RLScenes[x].share(), n);
-  for (const [n, at] of [["eigen", "0.5_-1.25_1_0.5"], ["dragon", "terdragon_r"], ["dragon", "levy-c-curve_l"], ["attractor", "-1.4_1.6_1_0.7_2"]]) {
+  for (const [n, at] of [["eigen", "0.5_-1.25_1_0.5"], ["ruin", "5"], ["dragon", "terdragon_r"], ["dragon", "levy-c-curve_l"], ["attractor", "-1.4_1.6_1_0.7_2"]]) {
     const t = await open(env, `/?bg=${n}&at=${at}`); await settle(t.page, 1200);
     if (n === "attractor" && await t.page.evaluate(() => !!window.RLScenes.attractor.fb)) { await t.close(); continue; }   // no float targets here: the cpu version has nothing to share
     assert.equal(await say(t, n), at);
@@ -159,7 +159,7 @@ test("a link can carry which matrix, curve, or attractor, and a bad one is ignor
     assert.equal(new URL(link).searchParams.get("at"), at); assert.equal(new URL(link).searchParams.get("bg"), n);
     assert.deepEqual(t.errors, []); await t.close();
   }
-  for (const u of ["eigen&at=9_9_9_9", "eigen&at=%3Cscript%3E", "dragon&at=nope", "attractor&at=0_0_0_0_0", "attractor&at=1_2", "zeta&at=1"]) {
+  for (const u of ["eigen&at=9_9_9_9", "eigen&at=%3Cscript%3E", "dragon&at=nope", "attractor&at=0_0_0_0_0", "attractor&at=1_2", "zeta&at=1", "ruin&at=3"]) {
     const t = await open(env, "/?bg=" + u); await settle(t.page, 500); assert.deepEqual(t.errors, [], u); assert.ok(await sceneDrawn(t.page), u); await t.close();
   }
 });
