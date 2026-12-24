@@ -144,6 +144,18 @@ test("shuffle zero has meaningful readouts in every mode", () => {
   }
 });
 
+test("the overhand readout says how much of the old order is left, and it's still a lot after twelve", () => {
+  let sum = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const [s, x] = shuffleIn("overhand", seed); clear(x); s.draw(0);
+    assert.ok(texts(x).some((t) => /^old order left: 100%/.test(t)), texts(x).join(" | "));
+    for (let i = 0; i < 12; i++) s.begin(i);
+    clear(x); s.draw(10);
+    sum += +texts(x).join(" ").match(/old order left: (\d+)%/)[1];
+  }
+  assert.ok(sum / 40 > 65 && sum / 40 < 85, `mean ${sum / 40}`);      // 76% over many decks
+});
+
 // ---------- pi ----------
 const PI = ["js/scenes/pi.js"];
 test("colliding blocks count 31, 314, and 3141 collisions", () => {

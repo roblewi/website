@@ -4,7 +4,8 @@
  * modelled the way real hands do it (gilbert-shannon-reeds), and the color order dissolves; the
  * gutter counts rising sequences and quotes bayer and diaconis's distance from random. then a new
  * deck gets eight perfect out-faro shuffles, which put all 52 cards back where they started; twelve
- * overhand shuffles, which barely mix it; and a pile shuffle, a fixed deal that never mixes it at all.
+ * overhand shuffles, which barely mix it (rising sequences would look nearly random by then, so the
+ * readout is a rank correlation instead); and a pile shuffle, a fixed deal that never mixes it at all.
  * click or tap to hurry the next shuffle.
  */
 (function () {
@@ -24,6 +25,9 @@
   ];
   const col = (c, a) => { const s = (c / 13) | 0, r = c % 13, k = 0.45 + 0.55 * (r / 12); return `rgba(${HUE[s].map((v) => Math.round(v * k + 20 * (1 - k)))},${a})`; };
   const rising = (d) => { const pos = []; d.forEach((c, i) => (pos[c] = i)); let n = 1; for (let c = 1; c < 52; c++) if (pos[c] < pos[c - 1]) n++; return n; };
+  // how much of the starting order is left: |rank correlation| between where cards began and where they are
+  // (each overhand roughly turns the deck over, so its sign flips every time)
+  const left = (d) => { let s = 0; d.forEach((c, i) => (s += (c - 25.5) * (i - 25.5))); return Math.abs(s) / 11713; };   // 11713 = 52(52² − 1)/12
   function riffle(d) {                                 // gilbert-shannon-reeds
     let k = 0; for (let i = 0; i < 52; i++) if (Math.random() < 0.5) k++;
     const A = d.slice(0, k), B = d.slice(k), out = [];
@@ -120,13 +124,13 @@
         a = `in their starting place: ${home} of 52`;
         b = fresh ? "a new deck, cut exactly in half each time" : home === 52 ? "new-deck order again" : "cut at 26";
       } else if (this.mode === "overhand") {
-        a = fresh ? `rising sequences: ${rs} · no packets yet` : `rising sequences: ${rs} · ${this.packets} packets`;
-        b = fresh ? "a new deck, in order" : done ? "still far from random. it takes thousands (pemantle, 1989)" : "packets slide off the top, one onto the next";
+        a = `old order left: ${Math.round(100 * left(this.deck))}% · ${fresh ? "no packets yet" : this.packets + " packets"}`;
+        b = fresh ? "a new deck, in order" : done ? "still far from random. packets this size need a hundred or more" : "packets slide off the top, one onto the next";
       } else {
         a = `in their starting place: ${home} of 52 · rising sequences: ${rs}`;
         b = "the same deal every time, so it never mixes the deck";
       }
-      if (w < 560) { a = a.replace("rising sequences", "rising").replace("distance from random", "tv").replace("in their starting place", "in place"); b = b.replace(" (bayer and diaconis, 1992)", "").replace(" (pemantle, 1989)", ""); }
+      if (w < 560) { a = a.replace("rising sequences", "rising").replace("distance from random", "tv").replace("in their starting place", "in place"); b = b.replace(" (bayer and diaconis, 1992)", "").replace(". packets this size need a hundred or more", ", even now"); }
       x.fillText(a, lx, y + fs * 1.7);
       x.fillText(b, lx, y + fs * 3.3);
     },
