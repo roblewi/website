@@ -158,6 +158,8 @@
     if (window.RLRelayout) window.RLRelayout();          // gutter scenes recompose for the whole screen
     if (!on) window.scrollTo(0, keptY);
     pill.hidden = !on; syncPill();
+    if (window.RLShutter) window.RLShutter.drop();
+    else if (on && !pill.dataset.shutter) { pill.dataset.shutter = "1"; const s = document.createElement("script"); s.src = "/js/shutter.js?v=1"; document.head.appendChild(s); }
     if (on) pill.querySelector("button").focus({ preventScroll: true });
     else {
       // focus goes back where explore was started; from inside the closed picker, that's the bg button
@@ -172,14 +174,14 @@
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (isOpen()) { e.preventDefault(); close(); }
-    else if (root.classList.contains("exploring")) { e.preventDefault(); explore(false); }
+    else if (root.classList.contains("exploring")) { e.preventDefault(); if (!(window.RLShutter && window.RLShutter.drop())) explore(false); }   // a print goes first
   });
 
   window.RLPicker = {
     star(list) { list.forEach((n) => { if (known(n) && !favs.includes(n)) favs.push(n); }); saveFavs(); if (isOpen()) rerender(); },
     toggle() { if (isOpen()) close(); else open(); },
     explore,
-    sync() { if (isOpen()) rerender(); if (!pill.hidden) syncPill(); },
+    sync() { if (window.RLShutter && window.RLShutter.of() !== current()) window.RLShutter.drop(); if (isOpen()) rerender(); if (!pill.hidden) syncPill(); },
     hints: HINT,
   };
 })();

@@ -101,3 +101,49 @@ test("eigen: the dot and the entries can be dragged, and a drag isn't a click", 
   assert.ok(await at(() => JSON.parse(localStorage.getItem("rl-ach")).got.fence));
   assert.deepEqual(t.errors, []); await t.close();
 });
+
+test("the shutter: frames pile up brightest-first, the print saves, and it lets go when the scene changes", async () => {
+  const t = await open(env, "/?bg=pendulums"); await settle(t.page, 700);
+  const at = (f) => t.page.evaluate(f), state = () => at(() => window.RLShutter.state());
+  await t.page.click("[data-explore]"); await t.page.waitForSelector("[data-s=shut]");
+  // the same pixels, summed over a coarse copy: a print only ever gets brighter
+  const light = () => at(() => { const c = document.createElement("canvas"); c.width = 160; c.height = 100; const x = c.getContext("2d"); x.drawImage(document.getElementById("print"), 0, 0, 160, 100); return x.getImageData(0, 0, 160, 100).data.reduce((a, v) => a + v, 0); });
+  await t.page.click("[data-s=shut]"); await settle(t.page, 400); const a = await light(); await settle(t.page, 1500); const b = await light();
+  assert.ok(b > a * 1.005, `${a} -> ${b}`);
+  await t.page.click("[data-s=shut]"); assert.equal(await state(), "done"); const c = await light(); await settle(t.page, 400); assert.equal(await light(), c, "a closed shutter takes no more light");
+  const [d] = await Promise.all([t.page.waitForEvent("download"), t.page.click("[data-s=save]")]); assert.match(d.suggestedFilename(), /^pendulums(-\d+s)?\.png$/);
+  await t.page.keyboard.press("Escape"); assert.equal(await state(), "off"); assert.ok(await at(() => document.documentElement.classList.contains("exploring")), "the first escape only drops the print");
+  await t.page.click("[data-s=shut]"); await at(() => window.RLSetBg("ruin")); await settle(t.page, 900); assert.equal(await state(), "off");
+  assert.deepEqual(t.errors, []); await t.close();
+});
+
+test("the explore bar stays inside a phone, hint, shutter, and all", async () => {
+  for (const width of [390, 320]) {
+    const t = await open(env, "/?bg=galton", { viewport: { width, height: 700 } }); await t.page.click("[data-explore]"); await t.page.waitForSelector("[data-s=shut]");
+    const over = () => t.page.evaluate(() => [...document.querySelectorAll("header button")].filter((b) => b.offsetParent && b.getBoundingClientRect().right > innerWidth + 0.5).map((b) => b.textContent));
+    assert.deepEqual(await over(), []);
+    await t.page.click("[data-s=shut]"); await settle(t.page, 200); assert.deepEqual(await over(), []);
+    await t.page.click("[data-s=shut]"); assert.deepEqual(await over(), []);
+    assert.deepEqual(t.errors, []); await t.close();
+  }
+});
+
+test("a finished print doesn't cover the next background", async () => {
+  const t = await open(env, "/?bg=galton");
+  await t.page.click("[data-explore]"); await t.page.waitForSelector("[data-s=shut]");
+  await t.page.click("[data-s=shut]"); await settle(t.page, 300); await t.page.click("[data-s=shut]");
+  assert.equal(await t.page.evaluate(() => window.RLShutter.state()), "done");
+  await t.page.keyboard.press("b");
+  await t.page.waitForFunction(() => window.RLShutter.state() === "off" && document.getElementById("print").hidden);
+  assert.deepEqual(t.errors, []); await t.close();
+});
+
+test("the shutter with motion off takes one frame, the camera's included", async () => {
+  for (const n of ["zeta", "thermal"]) {
+    const t = await open(env, "/?bg=" + n, { reducedMotion: "reduce" }); await settle(t.page, 700);
+    await t.page.click("[data-explore]"); await t.page.waitForSelector("[data-s=shut]"); await t.page.click("[data-s=shut]");
+    assert.equal(await t.page.evaluate(() => window.RLShutter.state()), "done");
+    const lit = await t.page.evaluate(() => { const c = document.createElement("canvas"); c.width = 160; c.height = 100; const x = c.getContext("2d"); x.drawImage(document.getElementById("print"), 0, 0, 160, 100); const p = x.getImageData(0, 0, 160, 100).data; let k = 0; for (let i = 0; i < p.length; i += 4) if (p[i] + p[i + 1] + p[i + 2] > 60) k++; return k; });
+    assert.ok(lit > 50, `${n}: ${lit}`); assert.deepEqual(t.errors, []); await t.close();
+  }
+});

@@ -8,6 +8,7 @@
     ["picker", "catalogue", "that button opens something.", "opened the background picker."],
     ["scrape", "underneath", "some text has an earlier version under it.", "scraped a palimpsest back to an earlier draft."],
     ["explore", "nothing in the way", "put the page away for a while.", "explored a background with the page out of the way."],
+    ["exposed", "long exposure", "explore has a camera. leave the shutter open.", "held the shutter open for ten seconds."],
     ["ten", "window shopping", "ten of them, at least.", "saw ten backgrounds."],
     ["all", "grand tour", "every last one.", "saw every background."],
     ["summon", "summoner", "type a background's name.", "typed a background's name to jump to it."],

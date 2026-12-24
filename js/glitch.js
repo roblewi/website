@@ -722,6 +722,7 @@ SOFTWARE.
     last = now;
     const time = (now - t0) / 1000;
     if (isGL()) { step(time); display(time); } else scene().frame(time);
+    if (window.RLFrame) window.RLFrame(isGL() ? canvas : sc);   // the shutter (js/shutter.js), while it's open
   }
   function still() {                                            // one glitched still frame
     cancelAnimationFrame(raf); raf = 0;
@@ -729,6 +730,8 @@ SOFTWARE.
     for (let i = 0; i < 90; i++) step(1 + i / 30);
     display(4.2);
   }
+  // a gl canvas is only readable in the frame that drew it, so a paused camera is drawn again first
+  window.RLStill = () => { if (isGL()) still(); if (window.RLFrame) window.RLFrame(isGL() ? canvas : sc); };
   function start() {
     // a still frame's pending second draw (RLLater) would land on the running scene: drop it
     if (motionOn && !document.hidden) { if (!raf) { if (window.RLCancelLater) window.RLCancelLater(); raf = requestAnimationFrame(loop); } }

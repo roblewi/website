@@ -267,7 +267,7 @@ html.rainbow .panel { box-shadow: 7px 7px 0 #7b5cff, -3px -2px 0 #2de2ff; }
 /* ---------- print: plain black on white, no background or chrome ---------- */
 @media print {
   html, body { background: #fff !important; color: #000; filter: none !important; }
-  #glitch, #scene, .skip, #motion-toggle, #sound-toggle, #sound-volume, #bg-toggle, #scene-act, .cta-row, .explore-link, #explore-pill, #picker, noscript { display: none !important; }
+  #glitch, #scene, .skip, #motion-toggle, #sound-toggle, #sound-volume, #bg-toggle, #scene-act, .cta-row, .explore-link, #explore-pill, #picker, #print, noscript { display: none !important; }
   header.bar { background: none; border: 0; box-shadow: none; padding: 0 0 .5rem; }
   header.bar nav { display: none; }
   main { max-width: none; padding: 0; }
@@ -394,10 +394,20 @@ html.exploring header.bar nav { display: none; }
 #explore-pill .pk-back { background: none; border: 0; padding: 0; color: var(--hot); font: inherit; cursor: pointer; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
 #explore-pill .pk-back:hover, #explore-pill .pk-back:focus-visible { color: var(--ink); }
 #explore-pill .pk-what { color: var(--dim); font-size: .8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 701px) and (max-width: 1240px) { #explore-pill { flex: 0 1 19rem; } }
+@media (min-width: 701px) and (max-width: 1100px) { #explore-pill { order: 3; flex: 1 0 100%; max-width: none; } }
 @media (max-width: 700px) {
-  #explore-pill { grid-row: 2; grid-column: 1 / span 6; width: 100%; max-width: none; gap: .6rem; }
+  #explore-pill { grid-row: 2; grid-column: 1 / span 6; width: 0; min-width: 100%; max-width: none; gap: .6rem; }   /* never widens the header; the hint gives way first */
   #explore-pill .pk-what { font-size: .72rem; }
 }
+@media (max-width: 380px) { #explore-pill .pk-back, #explore-pill .pk-shutter button { font-size: .75rem; } }
+#print { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+#print.lo { image-rendering: pixelated; filter: saturate(1.6) contrast(1.06); }
+#print[hidden], .pk-shutter [hidden] { display: none; }
+.pk-shutter { display: flex; gap: .8rem; margin-left: auto; }
+.pk-shutter button { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.pk-shutter button:hover, .pk-shutter button:focus-visible { color: var(--hot); }
+html.exposing #explore-pill .pk-what { display: none; }
 .explore-link { margin: 2.5rem 0 0; text-align: center; font-size: .8rem; }
 .explore-link a { color: var(--dim); }
 html.exploring body { touch-action: none; }
