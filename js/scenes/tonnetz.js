@@ -22,7 +22,20 @@
   const drift = (t) => -45 * (1 - Math.cos(t / 23)) - 40 * (1 - Math.cos(t / 71));   // 0 down to about -170°: brass to ember, rose, plum, dusk blue, and back
 
   // ---------- sound: through the site's sound switch (js/sound.js); each chord is a soft voiced triad ----------
+  // the three upper voices each go to the nearest note of the next chord, whichever way of sharing them out
+  // moves least. so P, L, and R do what they do on the lattice: two voices hold and one steps, by a semitone
+  // for P and L and a whole tone for R. a voice that wanders out of range goes up or down an octave
+  const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], LOW = 52, HIGH = 76;
+  const triad = (C) => [C.root, (C.root + (C.major ? 4 : 3)) % 12, (C.root + 7) % 12];
+  function lead(from, C) {
+    const want = triad(C), near = (m, q) => m + ((((q - m) % 12) + 18) % 12) - 6;
+    if (!from) return want.map((q) => 60 + ((q + 5) % 12) - 5).sort((a, b) => a - b);
+    let best = null, cost = Infinity;
+    for (const o of ORDERS) { const v = from.map((m, i) => near(m, want[o[i]])), c = v.reduce((a, m, i) => a + Math.abs(m - from[i]), 0); if (c < cost) { cost = c; best = v; } }
+    return best.map((m) => (m < LOW ? m + 12 : m > HIGH ? m - 12 : m));
+  }
   const audio = {
+    voices: null,
     note(S, midi, t, len, vel) {
       const c = S.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = S.route(0, 0.45);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
@@ -34,10 +47,11 @@
     },
     chord(C) {
       const S = window.RLSound && RLSound.live(NAME); if (!S) return;
-      const t = S.ctx.currentTime + 0.02, r = 48 + C.root, third = C.major ? 4 : 3;
+      const t = S.ctx.currentTime + 0.02, r = 48 + C.root;
+      this.voices = lead(this.voices, C);
       const L = Math.min(1, 1.3 / SPEEDS[scene.speed]);           // faster tempo, shorter notes, so chords don't smear
       this.note(S, r - 12, t, 2.4 * L, 0.014);                     // bass
-      [r, r + third, r + 7, r + 12].forEach((m, i) => this.note(S, m, t + i * 0.035, 2.0 * L, 0.009));   // a gentle strum
+      this.voices.slice().sort((a, b) => a - b).forEach((m, i) => this.note(S, m, t + i * 0.035, 2.0 * L, 0.011));   // a gentle strum
     },
   };
   const BEAT = 1.6;
@@ -62,7 +76,7 @@
 
   const scene = {
     accent: "#ffc478", bg: "#0b0809",
-    speed: 2,
+    speed: 2, lead,
     // a new window size: the walk lives on the lattice, so only the lattice's size and center move
     resize(x, w, h) {
       if (!this.cur) return this.setup(x, w, h);

@@ -326,3 +326,17 @@ for (const [name, files] of SWEEP) {
     }
   });
 }
+
+test("tonnetz: each move holds two voices and steps the third, and the voices stay in range", () => {
+  const { lead } = sceneOf("tonnetz", ["js/scenes/tonnetz.js"]); let C = { root: 0, major: true }, v = lead(null, C), seen = 0; const steps = { P: 1, L: 1, R: 2 };
+  const go = { P: (c) => ({ root: c.root, major: !c.major }), R: (c) => ({ root: (c.root + (c.major ? 9 : 3)) % 12, major: !c.major }), L: (c) => ({ root: (c.root + (c.major ? 4 : 8)) % 12, major: !c.major }) };
+  let s = 1; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 6000; i++) {
+    const m = "PLR"[(rnd() * 3) | 0]; C = go[m](C); const w = lead(v, C);
+    assert.equal([...new Set(w.map((x) => x % 12))].sort((a, b) => a - b).join(), [C.root, (C.root + (C.major ? 4 : 3)) % 12, (C.root + 7) % 12].sort((a, b) => a - b).join(), "the right three notes");
+    const d = w.map((x, k) => Math.abs(x - v[k])).sort((a, b) => a - b); assert.equal(d.slice(0, 2).join(), "0,0");
+    if (d[2] < 9) { assert.equal(d[2], steps[m], m); seen++; } else assert.ok(d[2] >= 10);
+    assert.ok(w.every((x) => x >= 50 && x <= 78), w.join()); v = w;
+  }
+  assert.ok(seen > 5400, `${seen} of 6000 were steps, the rest octave folds`);
+});
