@@ -38,7 +38,7 @@
     { name: "shuffle", group: "chance", hint: "how many riffles mix a deck", files: ["/js/scenes/shuffle.js?v=5"] },
     { name: "ruin", group: "chance", hint: "sixty gamblers on red", files: ["/js/scenes/ruin.js?v=3"] },
     // fields
-    { name: "contour", group: "fields", hint: "a survey map that drifts", files: ["/js/scenes/contour.js?v=10"] },
+    { name: "contour", group: "fields", hint: "a survey map that drifts", files: ["/js/scenes/contour.js?v=11"] },
     { name: "perlin", group: "fields", hint: "perlin noise taken apart", files: ["/js/scenes/perlin.js?v=3"] },
     { name: "flow", group: "fields", hint: "one point followed through a 3d flow (lorenz, aizawa, thomas, halvorsen): the path, in the order it happens" },
     { name: "attractor", group: "fields", hint: "a 2d map applied to a cloud of points at once: where everything ends up, not how" },

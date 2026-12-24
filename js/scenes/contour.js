@@ -78,9 +78,11 @@
     },
     field(t) {
       const { gw, gh, cs, w, h, f } = this, asp = w / h;
-      const m = this.old ? ease(MIX) : 1;
+      // the two maps are unrelated, so their squares add: weights on a circle keep the ground as rough all
+      // the way through as it is at either end (straight weights flatten it to 71% halfway)
+      const q = this.old ? ease(MIX) * Math.PI / 2 : 0, m = this.old ? Math.sin(q) : 1, n = Math.cos(q);
       const hs = this.hills.map((H) => ({ x: H.x, y: H.y, a: H.a * m, k: 1 / (2 * H.r * H.r) }));
-      if (this.old) for (const H of this.old) hs.push({ x: H.x, y: H.y, a: H.a * (1 - m), k: 1 / (2 * H.r * H.r) });
+      if (this.old) for (const H of this.old) hs.push({ x: H.x, y: H.y, a: H.a * n, k: 1 / (2 * H.r * H.r) });
       if (this.ptr.a > 0.01) hs.push({ x: this.ptr.x, y: this.ptr.y, a: this.ptr.a, k: 1 / (2 * 0.09 * 0.09) });
       for (const P of this.pokes) { const age = t - P.t; hs.push({ x: P.x, y: P.y, a: P.a * Math.exp(-age / 7) * Math.min(1, age * 2), k: 1 / (2 * 0.07 * 0.07) }); }
       // every term is a function of x times a function of y (or, for the slanted wave, a sum of two such
