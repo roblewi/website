@@ -65,3 +65,17 @@ test("phones: the switches share the mark's row, nav below, even with sound on a
     await t.close();
   }
 });
+
+test("phones: exploring, the way back takes the nav's row and the switches stay on screen", async () => {
+  for (const w of [320, 390, 700]) {
+    const t = await page(w, "/?bg=eigen");
+    await t.p.click("[data-explore]"); await t.p.waitForTimeout(300);
+    const m = await t.p.evaluate(() => {
+      const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right }; };
+      return { sig: box("header.bar .sig"), back: box("#explore-pill .pk-back"), motion: box("#motion-toggle"), sound: box("#sound-toggle"), cw: document.documentElement.clientWidth };
+    });
+    for (const k of ["back", "motion", "sound"]) assert.ok(m[k].right <= m.cw, `${k} runs off at ${w}px: ${m[k].right} > ${m.cw}`);
+    assert.ok(m.back.top >= m.sig.bottom - 6, `the way back sits under the mark at ${w}px`);
+    await t.close();
+  }
+});
