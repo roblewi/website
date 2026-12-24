@@ -156,6 +156,28 @@ test("the overhand readout says how much of the old order is left, and it's stil
   assert.ok(sum / 40 > 65 && sum / 40 < 85, `mean ${sum / 40}`);      // 76% over many decks
 });
 
+// ---------- eigen ----------
+test("dragging the dot on the trace-determinant plane picks the nearest matrix with that trace and determinant", () => {
+  const s = sceneOf("eigen", ["js/scenes/eigen.js"]);
+  let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647, dist = (A, B) => Math.hypot(...A.flat().map((v, i) => v - B.flat()[i]));
+  for (let n = 0; n < 300; n++) {
+    const M = n < 3 ? [[[0, 0], [0, 0]], [[1, 0], [0, 1]], [[0, -1], [1, 0]]][n] : [0, 1].map(() => [0, 1].map(() => rnd() * 4 - 2));
+    const tr = rnd() * 4 - 2, det = n % 5 ? rnd() * 4 - 1.5 : tr * tr / 4, N = s.reach(M, tr, det);
+    assert.ok(Math.abs(N[0][0] + N[1][1] - tr) < 1e-9); assert.ok(Math.abs(N[0][0] * N[1][1] - N[0][1] * N[1][0] - det) < 1e-9);
+    // no other matrix with the same trace and determinant is closer
+    for (let j = 0; j < 200; j++) {
+      const p = (rnd() - 0.5) * 6, b = (rnd() - 0.5) * 6; if (Math.abs(b) < 1e-3) continue;
+      const O = [[tr / 2 + p, b], [(tr * tr / 4 - p * p - det) / b, tr / 2 - p]];
+      assert.ok(dist(M, O) >= dist(M, N) - 1e-6, `${JSON.stringify(M)} -> ${JSON.stringify(N)}, but ${JSON.stringify(O)} is closer`);
+    }
+  }
+});
+test("a matrix set by hand stays for a minute, then the tour goes on", () => {
+  const s = sceneOf("eigen", ["js/scenes/eigen.js"]); mount(s); s.frame(1); s.set([[0, 1], [-1, 0]]);
+  for (let t = 2; t < 60; t += 5) { s.frame(t); assert.deepEqual(s.A.map((r) => [...r]), [[0, 1], [-1, 0]]); }
+  s.frame(62); s.frame(68); assert.notDeepEqual(s.A.map((r) => [...r]), [[0, 1], [-1, 0]]);
+});
+
 // ---------- pi ----------
 const PI = ["js/scenes/pi.js"];
 test("colliding blocks count 31, 314, and 3141 collisions", () => {

@@ -23,7 +23,7 @@
     { name: "anagram", group: "words", hint: "same letters, new phrase", preview: true, files: ["/js/scenes/anagram.js?v=4"] },
     { name: "numerals", group: "words", hint: "the time in ten number systems", files: ["/js/scenes/numerals.js?v=4"] },
     // math
-    { name: "eigen", group: "math", hint: "the flow of a 2×2 matrix", files: ["/js/scenes/eigen.js?v=5"] },
+    { name: "eigen", group: "math", hint: "the flow of a 2×2 matrix", files: ["/js/scenes/eigen.js?v=6"] },
     { name: "fourier", group: "math", hint: "circles drawing coastlines and letters", files: ["/js/scenes/glyphs.js?v=1", "/js/scenes/fourier.js?v=10"] },
     { name: "zeta", group: "math", hint: "ζ walked up the critical line, past a thousand", files: ["/js/scenes/zeta.js?v=6"] },
     { name: "penrose", group: "math", hint: "an endless zoom into a tiling that never repeats", files: ["/js/scenes/penrose.js?v=7"] },

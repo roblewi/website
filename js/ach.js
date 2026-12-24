@@ -37,6 +37,7 @@
     ["broke", "first one out", "on ruin, keep an eye on the gold line.", "watched the martingale player go broke before anyone else."],
     ["comeback", "comeback kid", "on ruin, find the player who came back from the brink.", "followed the night's biggest comeback."],
     ["mate", "1-0", "watch a famous game to the very end.", "watched a famous game to its result."],
+    ["fence", "on the fence", "on eigen, find the line between spinning and not.", "balanced a matrix between a spiral and a node."],
     ["sigma", "off the line", "on zeta, step off one half.", "moved zeta off the critical line."],
     ["aloud", "раз, два, три", "on numerals, the corner button.", "counted the seconds aloud in eight languages."],
     ["boil", "heat death", "on strata, turn the heat all the way up.", "heated the gases until the layers mixed."],

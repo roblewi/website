@@ -84,3 +84,20 @@ test("flap gets its typeset math once the page has loaded", async () => {
   assert.ok(await t.page.evaluate(() => Array.isArray(window.RLTeX) && window.RLTeX.length > 10));
   await t.close();
 });
+
+test("eigen: the dot and the entries can be dragged, and a drag isn't a click", async () => {
+  const t = await open(env, "/?bg=eigen"); await settle(t.page, 900);
+  const at = (f) => t.page.evaluate(f), A = () => at(() => window.RLScenes.eigen.A.flat());
+  const g = await at(() => { const g = window.RLScenes.eigen.grid, k = window.RLK || 1; return { x: g.ox * k, y: g.oy * k, u: g.sc * k, bx: (g.bx + g.cw / 2) * k, by: (g.top + g.rh / 2) * k }; });
+  const tr = (m) => m[0] + m[3], det = (m) => m[0] * m[3] - m[1] * m[2];
+  await t.page.mouse.move(g.x + g.u, g.y - g.u); await t.page.mouse.down(); await t.page.mouse.move(g.x + 0.02 * g.u, g.y - 2 * g.u, { steps: 5 }); await t.page.mouse.up();
+  await settle(t.page, 300); let m = await A();
+  assert.ok(Math.abs(tr(m)) < 1e-9, "caught by the center line"); assert.ok(Math.abs(det(m) - 2) < 0.1, String(det(m)));
+  await t.page.mouse.move(g.bx, g.by); assert.equal(await at(() => document.documentElement.style.cursor), "ns-resize");
+  await t.page.mouse.down(); await t.page.mouse.move(g.bx, g.by - 40, { steps: 4 }); await t.page.mouse.up(); await settle(t.page, 300);
+  const n = await A(); assert.ok(Math.abs(n[0] - m[0] - 0.5) < 0.06, `${m} -> ${n}`); assert.deepEqual(n.slice(1), m.slice(1));
+  // the parabola: a spiral about to become a node
+  await t.page.mouse.move(g.x + g.u, g.y - 2 * g.u); await t.page.mouse.down(); await t.page.mouse.move(g.x + g.u, g.y - 0.26 * g.u, { steps: 5 }); await t.page.mouse.up();
+  assert.ok(await at(() => JSON.parse(localStorage.getItem("rl-ach")).got.fence));
+  assert.deepEqual(t.errors, []); await t.close();
+});
