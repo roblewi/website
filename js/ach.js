@@ -27,6 +27,7 @@
     ["poke", "hands on", "the background is not just to look at.", "clicked a background."],
     ["pokes", "tinkerer", "and not just one of them. ten.", "clicked ten different backgrounds."],
     ["drop", "galton's assistant", "on galton, the corner button. hold it.", "dropped balls on galton."],
+    ["tilt", "tilt", "on galton, lean on the machine.", "tipped the galton board as far as it goes."],
     ["listen", "turn it up", "the header has one more switch. it starts off.", "turned the sound on."],
     ["earful", "earful", "with the sound on, listen to ten backgrounds.", "heard ten backgrounds."],
     ["sound", "tonnetz, aloud", "on tonnetz, with the sound on.", "heard the chords."],

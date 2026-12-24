@@ -198,6 +198,9 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
   // every run drops a set number of balls, sized so its tallest bin should just about fill; when the last one
   // is counted, the histogram is pressed into the history in the side gutters and a new run starts. a ball
   // is counted in its bin as it leaves the bottom row of pegs, and keeps falling off the screen.
+  // dragging sideways tilts the board, which sets p. some runs are played on pólya's urn instead: a ball that has
+  // gone right j times in i bounces goes right again with probability (j + 1) / (i + 2), so luck feeds on itself,
+  // and the bell is gone: every bin is equally likely.
   const GAL = { ramp: [[255, 214, 112], [255, 152, 72], [244, 96, 108], [206, 72, 156], [128, 74, 186]], peg: "rgba(226,176,196,0.5)", curve: "rgba(255,228,214,0.8)" };
   const galCol = (u) => {                              // left to right along the ramp's stops
     const R = GAL.ramp, f = Math.max(0, Math.min(1, u)) * (R.length - 1), i = Math.min(R.length - 2, Math.floor(f)), t = f - i;
@@ -210,7 +213,7 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
     setup(x, w, h) {
       this.x = x; this.w = w; this.h = h; seed = 3 + ((Math.random() * 1e6) | 0);
       this.wide = w / h > 1.1; this.past = this.past || []; this.gone = [];
-      this.run(true);
+      this.run(this.ask || 0.5, 22); this.hand = typeof this.ask === "number"; this.ask = null;
     },
     // a new window size: the same run, its pegs re-spaced, the falling balls carried along
     resize(x, w, h) {
@@ -223,30 +226,50 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
     geom() {
       const { w, h } = this, span = this.wide ? w * 0.62 : w * 0.96;
       this.s = span / (this.R + 1); this.sy = h * 0.5 / this.R;
-      this.cx = w * 0.5 - (this.p - 0.5) * this.s * this.R * 0.5; this.y0 = h * 0.12;
+      this.cx = w * 0.5 - (this.p - 0.5) * this.s * this.R * 0.5; this.y0 = h * (this.wide ? 0.12 : 0.135);
       this.cap = Math.floor(h * 0.26 / 5);
     },
-    run(first) {
-      const { w, h } = this;
-      this.R = first ? 22 : [16, 18, 20, 22, 24][(rnd() * 5) | 0];
-      this.p = first ? 0.5 : BIAS[(rnd() * BIAS.length) | 0];
+    next() { this.runs = (this.runs || 0) + 1; this.run(this.runs === 1 || rnd() < 0.2 ? "polya" : BIAS[(rnd() * BIAS.length) | 0]); },
+    run(p, R) {
+      this.R = R || [16, 18, 20, 22, 24][(rnd() * 5) | 0]; this.hand = false;
+      this.urn = p === "polya"; this.p = this.urn ? 0.5 : p;
       // the board fans across the middle; the gutters keep the history
       this.geom();
-      this.balls = []; this.bins = new Array(this.R + 1).fill(0); this.n = 0;
-      // the most likely bin of binomial(R, p) holds a fraction pmax of the balls; drop enough to fill it to ~90%
-      let c = 1, pmax = Math.pow(1 - this.p, this.R);
-      for (let k = 1; k <= this.R; k++) { c = c * (this.R - k + 1) / k; pmax = Math.max(pmax, c * Math.pow(this.p, k) * Math.pow(1 - this.p, this.R - k)); }
-      this.N = Math.max(30, Math.round(this.cap * 0.9 / pmax)); this.dropped = 0;
+      this.balls = []; this.empty();
+    },
+    // empty bins, and enough balls to come to fill them at this p
+    empty() {
+      this.bins = new Array(this.R + 1).fill(0); this.n = 0;
+      // the most likely bin holds a fraction max(law) of the balls; drop enough to fill it to ~90%
+      this.N = Math.max(30, Math.round(this.cap * (this.urn ? 0.75 : 0.9) / Math.max(...this.law()))); this.dropped = 0;
+    },
+    // the chance of each bin: binomial(R, p), or 1 / (R + 1) for all of them on the urn
+    law() {
+      const { R, p } = this; if (this.urn) return new Array(R + 1).fill(1 / (R + 1));
+      const out = [Math.pow(1 - p, R)]; for (let k = 1; k <= R; k++) out.push(out[k - 1] * (R - k + 1) / k * p / (1 - p));
+      return out;
+    },
+    right(i, k) { return this.urn ? (k + 1) / (i + 2) : this.p; },   // the chance of going right at peg k of row i
+    tilt(p) {
+      p = Math.round(Math.max(0.05, Math.min(0.95, p)) * 100) / 100;
+      if (p === this.p && !this.urn) return;
+      this.urn = false; this.hand = true; this.p = p; this.geom(); this.empty();
+      if ((p === 0.05 || p === 0.95) && window.RLAch) window.RLAch.unlock("tilt");
+    },
+    share() { return this.urn ? "polya" : this.hand ? String(this.p) : ""; },
+    open(s) {
+      if (s === "polya") this.ask = s;                  // setup picks it up
+      else if (/^0?\.\d\d?$/.test(s) && +s >= 0.05 && +s <= 0.95) this.ask = +s;
     },
     pegX(i, k) { return this.cx + (k - i / 2) * this.s; },
-    drop(mine) { if (mine && this.balls.length > 500) return; this.dropped++; this.balls.push({ i: 0, k: 0, p: 0, v: 0.12 + rnd() * 0.06, mine: !!mine, dir: rnd() < this.p }); },
+    drop(mine) { if (mine && this.balls.length > 500) return; this.dropped++; this.balls.push({ i: 0, k: 0, p: 0, v: 0.12 + rnd() * 0.06, mine: !!mine, dir: rnd() < this.right(0, 0) }); },
     tick() {
       for (const g of this.gone) { g.vy += 0.3; g.y += g.vy; g.x += g.vx; }
       if (this.gone.length) this.gone = this.gone.filter((g) => g.y < this.h + 10);
-      if (this.dropped < this.N && this.balls.length < 150 && rnd() < 0.85) this.drop();
+      for (let j = this.urn ? 2 : 1; j--;) if (this.dropped < this.N && this.balls.length < (this.urn ? 320 : 150) && rnd() < 0.85) this.drop();
       for (const b of this.balls) {
         b.p += b.v;
-        if (b.p >= 1) { b.p -= 1; b.i++; if (b.dir) b.k++; b.dir = rnd() < this.p; }
+        if (b.p >= 1) { b.p -= 1; b.i++; if (b.dir) b.k++; b.dir = rnd() < this.right(b.i, b.k); }
       }
       this.balls = this.balls.filter((b) => {
         if (b.i < this.R) return true;
@@ -255,9 +278,9 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         return false;
       });
       if (this.dropped >= this.N && !this.balls.length) {           // the last ball is in
-        this.past.push({ bins: this.bins.slice(), R: this.R, p: this.p, n: this.n });
+        this.past.push({ bins: this.bins.slice(), R: this.R, p: this.p, urn: this.urn, n: this.n });
         if (this.past.length > 8) this.past.shift();
-        this.run(false);
+        this.next();
       }
     },
     drawPast() {                                       // small multiples of earlier runs, stacked like a ridgeline
@@ -271,9 +294,9 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         P.bins.forEach((v, k) => { const y = base - (v / mx) * rowH * 1.5; x.lineTo(left + k * bw, y); x.lineTo(left + (k + 1) * bw, y); });
         x.lineTo(left + (P.R + 1) * bw, base); x.closePath();
         x.fillStyle = "#0b0710"; x.fill();
-        x.strokeStyle = galCol(P.p); x.globalAlpha = fade; x.lineWidth = 1.2; x.stroke();
+        x.strokeStyle = P.urn ? "rgb(226,206,220)" : galCol(P.p); x.globalAlpha = fade; x.lineWidth = 1.2; x.stroke();
         x.fillStyle = "rgba(222,206,216,0.6)"; x.font = `11px ${MONO}`; x.textAlign = "left";
-        x.fillText(`p ${P.p.toFixed(2)} · n ${P.R}`, left + colW + 6, base - 2);
+        x.fillText(`${P.urn ? "pólya" : "p " + P.p.toFixed(2)} · n ${P.R}`, left + colW + 6, base - 2);
         x.globalAlpha = 1;
       });
     },
@@ -282,10 +305,9 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       x.fillStyle = "#0b0710"; x.fillRect(0, 0, w, h);
       this.drawPast();
       // pegs lean in the direction of the bias
-      const lean = (this.p - 0.5) * 1.6;
       x.strokeStyle = GAL.peg; x.lineWidth = 2; x.lineCap = "round"; x.beginPath();
       for (let i = 0; i < R; i++) for (let k = 0; k <= i; k++) {
-        const px = this.pegX(i, k), py = this.y0 + i * this.sy;
+        const px = this.pegX(i, k), py = this.y0 + i * this.sy, lean = (this.right(i, k) - 0.5) * 1.6;
         x.moveTo(px - lean * 3, py - 3); x.lineTo(px + lean * 3, py + 3);
       }
       x.stroke();
@@ -301,26 +323,23 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         for (let j = 0; j < this.bins[k]; j++) x.fillRect(bx, base - (j + 1) * cell, bw, cell - 1.5);
       }
       for (const g of this.gone) { x.fillStyle = g.col; x.beginPath(); x.arc(g.x, g.y, g.r, 0, 7); x.fill(); }
-      // binomial(n, p) as dots, and its normal approximation N(np, np(1-p)) as a curve
+      // the law of the bins as dots: binomial(n, p) with its normal approximation N(np, np(1-p)) as a curve, or a flat line
       const tot = Math.max(this.n, 1), p = this.p, mu = R * p, sd = Math.sqrt(R * p * (1 - p));
       x.fillStyle = GAL.curve;
-      let c = 1;
-      for (let k = 0; k <= R; k++) {
-        if (k > 0) c = c * (R - k + 1) / k;
-        const pk = c * Math.pow(p, k) * Math.pow(1 - p, R - k);
-        x.beginPath(); x.arc(this.pegX(R, k), base - tot * pk * cell, 2, 0, 7); x.fill();
-      }
+      this.law().forEach((pk, k) => { x.beginPath(); x.arc(this.pegX(R, k), base - tot * pk * cell, 2, 0, 7); x.fill(); });
       x.strokeStyle = GAL.curve; x.lineWidth = 1; x.beginPath();
-      for (let u = -0.5; u <= R + 0.5; u += 0.1) {
+      if (this.urn) { const y = base - tot * cell / (R + 1); x.moveTo(this.pegX(R, -0.5), y); x.lineTo(this.pegX(R, R + 0.5), y); }
+      else for (let u = -0.5; u <= R + 0.5; u += 0.1) {
         const d = Math.exp(-((u - mu) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI));
         const px = this.pegX(R, u), py = base - tot * d * cell;
         u === -0.5 ? x.moveTo(px, py) : x.lineTo(px, py);
       }
       x.stroke();
-      x.fillStyle = "rgba(222,206,216,0.65)"; x.font = `12px ${MONO}`; x.textAlign = "left";
-      x.textAlign = "center"; x.fillStyle = galCol(p); x.fillText(`p = ${p.toFixed(2)}`, this.pegX(0, 0), this.y0 - 16);
+      x.font = `12px ${MONO}`;
+      x.textAlign = "center"; x.fillStyle = this.urn ? "rgb(226,206,220)" : galCol(p);
+      x.fillText(this.urn ? (this.wide ? "p = (rights + 1) / (bounces + 2)" : "pólya's urn") : `p = ${p.toFixed(2)}`, this.pegX(0, 0), this.y0 - 16);
       x.textAlign = "left"; x.fillStyle = "rgba(222,206,216,0.65)";
-      x.fillText(`binomial(${R}, ${p.toFixed(2)}) ≈ N(${mu.toFixed(1)}, ${(sd * sd).toFixed(2)})   balls ${this.n}`, Math.max(14, w * 0.02), h - 14);
+      x.fillText(this.urn ? `${this.wide ? "pólya's urn: " : ""}every bin has chance 1/${R + 1}   balls ${this.n}` : `binomial(${R}, ${p.toFixed(2)}) ≈ N(${mu.toFixed(1)}, ${(sd * sd).toFixed(2)})   balls ${this.n}`, Math.max(14, w * 0.02), h - 14);
     },
     frame() { this.tick(); this.draw(); },
     still() { for (let i = 0; i < 900; i++) this.tick(); this.draw(); },
@@ -857,6 +876,16 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
   };
   window.addEventListener("pointerdown", (e) => { if (live(e, "attractor")) window.RLScenes.attractor.bloom(RLX(e), RLY(e)); if (live(e, "life")) life.paint(RLX(e), RLY(e), 3); });
   window.addEventListener("pointermove", (e) => { if (live(e, "life") && (e.buttons || e.pointerType === "mouse")) life.paint(RLX(e), RLY(e), e.buttons ? 3 : 1); }, { passive: true });
+  // galton: a sideways drag tilts the board
+  let pull = null;
+  window.addEventListener("pointerdown", (e) => { if (live(e, "galton")) pull = { id: e.pointerId, x: RLX(e), p: galton.p, on: false }; });
+  window.addEventListener("pointermove", (e) => {
+    if (!pull || pull.id !== e.pointerId) return;
+    if (document.documentElement.dataset.bg !== "galton") { pull = null; return; }
+    const d = RLX(e) - pull.x; if (Math.abs(d) > 6) pull.on = true;
+    if (pull.on) galton.tilt(pull.p + d / (galton.w * (galton.wide ? 0.5 : 0.9)));
+  }, { passive: true });
+  for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, (e) => { if (pull && pull.id === e.pointerId) pull = null; });
 
   window.RLScenes = { "1-0": game, galton, attractor, flap, life };
 })();

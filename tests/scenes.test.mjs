@@ -102,6 +102,17 @@ test("eigen: the dot and the entries can be dragged, and a drag isn't a click", 
   assert.deepEqual(t.errors, []); await t.close();
 });
 
+test("galton: a sideways drag tilts the board, and a click doesn't", async () => {
+  const t = await open(env, "/?bg=galton"); await settle(t.page, 500);
+  const p = () => t.page.evaluate(() => window.RLScenes.galton.p), y = 300;
+  await t.page.mouse.click(60, y); assert.equal(await p(), 0.5);
+  await t.page.mouse.move(60, y); await t.page.mouse.down(); await t.page.mouse.move(160, y, { steps: 6 }); const a = await p(); assert.ok(a > 0.55, String(a));
+  await t.page.mouse.move(900, y, { steps: 6 }); await t.page.mouse.up(); assert.equal(await p(), 0.95);
+  await t.page.mouse.move(200, y); assert.equal(await p(), 0.95, "let go");
+  assert.ok(await t.page.evaluate(() => JSON.parse(localStorage.getItem("rl-ach")).got.tilt));
+  assert.deepEqual(t.errors, []); await t.close();
+});
+
 test("the shutter: frames pile up brightest-first, the print saves, and it lets go when the scene changes", async () => {
   const t = await open(env, "/?bg=pendulums"); await settle(t.page, 700);
   const at = (f) => t.page.evaluate(f), state = () => at(() => window.RLShutter.state());
@@ -150,7 +161,7 @@ test("the shutter with motion off takes one frame, the camera's included", async
 
 test("a link can carry which matrix, curve, or attractor, and a bad one is ignored", async () => {
   const say = (t, n) => t.page.evaluate((x) => window.RLScenes[x].share(), n);
-  for (const [n, at] of [["eigen", "0.5_-1.25_1_0.5"], ["ruin", "5"], ["dragon", "terdragon_r"], ["dragon", "levy-c-curve_l"], ["attractor", "-1.4_1.6_1_0.7_2"]]) {
+  for (const [n, at] of [["eigen", "0.5_-1.25_1_0.5"], ["ruin", "5"], ["galton", "0.3"], ["galton", "polya"], ["dragon", "terdragon_r"], ["dragon", "levy-c-curve_l"], ["attractor", "-1.4_1.6_1_0.7_2"]]) {
     const t = await open(env, `/?bg=${n}&at=${at}`); await settle(t.page, 1200);
     if (n === "attractor" && await t.page.evaluate(() => !!window.RLScenes.attractor.fb)) { await t.close(); continue; }   // no float targets here: the cpu version has nothing to share
     assert.equal(await say(t, n), at);
@@ -159,7 +170,7 @@ test("a link can carry which matrix, curve, or attractor, and a bad one is ignor
     assert.equal(new URL(link).searchParams.get("at"), at); assert.equal(new URL(link).searchParams.get("bg"), n);
     assert.deepEqual(t.errors, []); await t.close();
   }
-  for (const u of ["eigen&at=9_9_9_9", "eigen&at=%3Cscript%3E", "dragon&at=nope", "attractor&at=0_0_0_0_0", "attractor&at=1_2", "zeta&at=1", "ruin&at=3"]) {
+  for (const u of ["eigen&at=9_9_9_9", "eigen&at=%3Cscript%3E", "dragon&at=nope", "attractor&at=0_0_0_0_0", "attractor&at=1_2", "zeta&at=1", "ruin&at=3", "galton&at=2"]) {
     const t = await open(env, "/?bg=" + u); await settle(t.page, 500); assert.deepEqual(t.errors, [], u); assert.ok(await sceneDrawn(t.page), u); await t.close();
   }
 });

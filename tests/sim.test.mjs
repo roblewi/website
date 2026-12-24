@@ -277,6 +277,35 @@ test("ruin: the achievement fires only when its description holds", () => {
   }
 });
 
+// ---------- galton ----------
+const GALTON = ["js/scenes.js"];
+function fall(s, balls) { const bins = new Array(s.R + 1).fill(0); s.N = balls; let n = 0; while (n < 4e5 && s.n < balls - 1) { s.tick(); n++; s.bins.forEach((v, k) => (bins[k] = v)); } return bins; }
+const chi2 = (bins, law) => {                              // bins expecting fewer than five balls are pooled
+  const n = bins.reduce((a, b) => a + b, 0); let c = 0, df = -1, o = 0, e = 0;
+  bins.forEach((b, k) => { o += b; e += n * law[k]; if (e >= 5) { c += (o - e) ** 2 / e; df++; o = e = 0; } });
+  return (c - df) / Math.sqrt(2 * df);
+};
+test("galton: the bins follow the law drawn over them, tilted, fair, or on pólya's urn", () => {
+  for (const at of ["0.5", "0.23", "0.9", "polya"]) {
+    const s = sceneOf("galton", GALTON, { seed: 9 }); s.open(at); mount(s); assert.equal(s.share(), at);
+    const law = s.law(); assert.ok(Math.abs(law.reduce((a, b) => a + b, 0) - 1) < 1e-9);
+    assert.ok(chi2(fall(s, 8000), law) < 4, at);
+    // and the two laws really are different
+    const other = sceneOf("galton", GALTON); other.open(at === "polya" ? "0.5" : "polya"); mount(other);
+    assert.ok(chi2(s.bins, other.law()) > 50, at);
+  }
+  for (const bad of ["1", "0.99", "x", "0.5.5"]) { const s = sceneOf("galton", GALTON); s.open(bad); mount(s); assert.equal(s.share(), "", bad); }
+});
+test("galton: tilting empties the bins, stops at the ends, and every run draws cleanly", () => {
+  const s = sceneOf("galton", GALTON), x = mount(s);
+  for (let i = 0; i < 300; i++) s.frame(i);
+  assert.ok(s.n > 0); s.tilt(0.71); assert.equal(s.n, 0); assert.equal(s.share(), "0.71"); assert.ok(!s._env.unlocked.length);
+  s.tilt(3); assert.equal(s.p, 0.95); assert.deepEqual(s._env.unlocked, ["tilt"]);
+  let urns = 0; for (let i = 0; i < 12000; i++) { const u = s.urn; s.frame(i); if (s.urn && !u) urns++; }
+  assert.ok(urns > 0 && s.past.length > 3); assert.ok(texts(x).some((t) => /pólya/.test(t)));
+  assert.ok(s.past.every((p) => Math.max(...p.bins) <= s.cap * 1.35), "no stack climbs into the pegs");
+});
+
 // ---------- knight's tour ----------
 const TOUR = ["js/scenes/tour.js"];
 const legal = (a, b) => { const dx = Math.abs(a % 8 - b % 8), dy = Math.abs(((a / 8) | 0) - ((b / 8) | 0)); return dx * dy === 2; };
