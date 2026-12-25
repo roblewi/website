@@ -29,6 +29,9 @@ apophenia | seeing patterns in randomness
 lacuna | a gap; a missing part
 petrichor | the smell of rain on dry earth
 sesquipedalian | given to long words
+eucatastrophe | tolkien's word: the sudden turn from certain ruin to joy
+subnivean | under the snow, where the mice spend the winter
+frazil | needles of ice adrift in water too rough to freeze over
 defenestrate | to throw out of a window
 zugzwang | german: having to move, when every move makes it worse
 1-0 | white wins
@@ -551,6 +554,7 @@ gambiarra | a makeshift fix
 су`мерки | súmerki | twilight
 бессо`нница | bessónnitsa | insomnia
 мгнове`ние | mgnovénie | an instant
+остране`ние | ostranénie | "making strange": showing a familiar thing as if for the first time
 безмо`лвие | bezmólvie | silence, stillness
 о`ттепель | óttepel' | a thaw (and the khrushchev era)
 вдохнове`ние | vdokhnovénie | inspiration
