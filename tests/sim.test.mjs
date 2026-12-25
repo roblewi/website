@@ -396,6 +396,17 @@ for (const [name, files] of SWEEP) {
   });
 }
 
+test("pendulums: the captions name what the rows are doing, and the still frame shows all three", () => {
+  const s = sceneOf("pendulums", ["js/scenes/pendulums.js"]); mount(s);
+  const rows = (t) => { const p = Array.from({ length: 18 }, (_, k) => (((51 + k) * t / 60) % 1 + 1) % 1).sort((a, b) => a - b); return p.filter((v, i) => (i ? v - p[i - 1] : v + 1 - p[17]) > 0.02).length; };
+  for (const [t, n, name] of [[30, 2, "in twos"], [20, 3, "in threes"], [40, 3, "in threes"], [15, 4, "in fours"], [45, 4, "in fours"], [0, 1, "all in step"], [60, 1, "all in step"]]) { assert.equal(rows(t), n); assert.equal(s.shape(t), name); }
+  for (const t of [0.4, 7, 19, 21, 29, 33, 59.6]) assert.equal(s.shape(t), "pendulum wave", String(t));
+  s.still(); assert.equal(s.shape(s.sim), "in threes");
+  // each row lands on its own spot across the swing, so none hides behind another (at 20 exactly, two of them share one)
+  const mean = (t, r) => [0, 1, 2, 3, 4, 5].reduce((a, i) => a + s.pos(r + 3 * i, t), 0) / 6, apart = (t) => { const m = [0, 1, 2].map((r) => mean(t, r)).sort((a, b) => a - b); return Math.min(m[1] - m[0], m[2] - m[1]); };
+  assert.ok(apart(20) < 0.01); assert.ok(apart(s.sim) > 0.7, String(apart(s.sim)));
+});
+
 test("tonnetz: each move holds two voices and steps the third, and the voices stay in range", () => {
   const { lead } = sceneOf("tonnetz", ["js/scenes/tonnetz.js"]); let C = { root: 0, major: true }, v = lead(null, C), seen = 0; const steps = { P: 1, L: 1, R: 2 };
   const go = { P: (c) => ({ root: c.root, major: !c.major }), R: (c) => ({ root: (c.root + (c.major ? 9 : 3)) % 12, major: !c.major }), L: (c) => ({ root: (c.root + (c.major ? 4 : 8)) % 12, major: !c.major }) };

@@ -28,7 +28,7 @@
     { name: "zeta", group: "math", hint: "ζ walked up the critical line, past a thousand", files: ["/js/scenes/zeta.js?v=6"] },
     { name: "penrose", group: "math", hint: "an endless zoom into a tiling that never repeats", files: ["/js/scenes/penrose.js?v=7"] },
     { name: "tonnetz", group: "math", hint: "chords walking euler's lattice", files: ["/js/scenes/tonnetz.js?v=11"] },
-    { name: "pendulums", group: "math", hint: "a pendulum wave", files: ["/js/scenes/pendulums.js?v=5"] },
+    { name: "pendulums", group: "math", hint: "a pendulum wave", files: ["/js/scenes/pendulums.js?v=6"] },
     { name: "foucault", group: "math", hint: "a pendulum the earth turns under, at your latitude", files: ["/js/scenes/foucault.js?v=3"] },
     { name: "dragon", group: "math", hint: "curves that grow by copying themselves", files: ["/js/scenes/dragon.js?v=7"] },
     { name: "sand", group: "math", hint: "one grain too many", files: ["/js/scenes/sand.js?v=1"] },

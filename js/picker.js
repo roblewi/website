@@ -129,7 +129,7 @@
     zeta: "the critical line",
     penrose: "nonrepeating tiles",
     tonnetz: "click a triangle",
-    pendulums: "click to restart",
+    pendulums: "drag through the minute",
     foucault: "drag the globe",
     dragon: "click for next curve",
     sand: "hold to pour",

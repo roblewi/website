@@ -1,9 +1,10 @@
 /*
  * pendulums: a pendulum wave. eighteen pendulums, each a little shorter than the last, tuned so that
  * in one minute the longest swings 51 times and the shortest 68. let go together, they drift out of
- * step into travelling waves, then two and three interleaved rows, then apparent chaos, and at
- * exactly sixty seconds they are all back in step. lengths on the right are what real ones would need
- * (l = g·T²/4π²). click or tap to let them go again. bottom right: time from 0.25× to 8×. with the
+ * step into travelling waves, then split into two, three, or four interleaved rows wherever the minute
+ * divides that way (at 60p/q seconds, q rows), and at exactly sixty seconds they are all back in step. lengths on the right are what real ones would need
+ * (l = g·T²/4π²). click or tap to let them go again; drag sideways to pull
+ * them through the minute by hand. bottom right: time from 0.25× to 8×. with the
  * site's sound on, a pentatonic note each time a bob reaches the end of its swing.
  */
 (function () {
@@ -23,6 +24,16 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     o.connect(g); o.start(t); o.stop(t + 0.95); o.onended = g._free;
   }
+  // what the rows are doing at second ph. neighbors are ph/60 of a turn apart, so at 60p/q the eighteen fall into
+  // q rows. the outermost bob has slid a tenth of a swing off its row after about 0.44 s, which is as long as it looks like one
+  const SPLITS = [[30, "in twos"], [20, "in threes"], [40, "in threes"], [15, "in fours"], [45, "in fours"]];
+  function shape(ph) {
+    if (Math.min(ph, CYCLE - ph) < 0.3) return "all in step";
+    const s = SPLITS.find(([at]) => Math.abs(ph - at) < 0.44);
+    return s ? s[1] : "pendulum wave";
+  }
+  // the still frame: just past twenty seconds, where the three rows are a third of a turn apart and none hides another
+  const STILL = CYCLE / 3 + CYCLE / (FIRST + (N - 1) / 2) / 12;
   const scene = {
     accent: "#ffd166", bg: BG, speed: 1,   // starts at 0.5×: a full minute of the wave takes two
     setup(x, w, h) { this.x = x; this.w = w; this.h = h; this.sim = this.sim || 0; this.prev = null; },
@@ -35,12 +46,12 @@
       // on wide screens the swing lives in the left gutter and the phases in the right; otherwise full width
       const x0 = wide ? 18 : Math.max(24, w * 0.03), x1 = wide ? (document.documentElement.classList.contains("exploring") ? w - Gw - 40 : Gw - 22) : w - 24, mid = (x0 + x1) / 2, A = Math.min((x1 - x0) / 2, 140);   // a capped swing: wide gutters made the bobs leap ~40 px a frame
       const r = Math.max(3.5, Math.min(8, lane * 0.26));
-      x.lineCap = "round";
       for (let k = 0; k < N; k++) {
         const y = top + k * lane, c = col(k / (N - 1));
         x.strokeStyle = "rgba(230,230,240,0.07)"; x.lineWidth = 1;
         x.beginPath(); x.moveTo(mid - A - 2 * r, Math.round(y) + 0.5); x.lineTo(mid + A + 2 * r, Math.round(y) + 0.5); x.stroke();
         x.lineWidth = r * 0.9;                          // a short trail: where it was over the last fifth of a second
+        x.lineCap = "butt";
         for (let j = 6; j >= 1; j--) {
           const a = mid + A * this.pos(k, t - j * 0.035), b = mid + A * this.pos(k, t - (j - 1) * 0.035);
           x.strokeStyle = `rgba(${c},${0.14 * (1 - j / 7)})`; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke();
@@ -69,13 +80,13 @@
       const lx = Math.max(14, w * 0.02);
       x.fillStyle = "rgba(10,10,14,0.85)"; x.fillRect(lx - 10, h - ls * 4.3, ls * 17, ls * 4.3); x.fillRect(w - 280, h - 56, 280, 56);
       x.textAlign = "left"; x.font = `italic ${Math.round(ls * 1.6)}px ${SERIF}`; x.fillStyle = "rgba(240,238,232,0.9)";
-      x.fillText(ph < 0.6 || ph > CYCLE - 0.6 ? "all in step" : "pendulum wave", lx, h - ls * 2.2);
+      x.fillText(shape(ph), lx, h - ls * 2.2);
       x.font = `${ls}px ${MONO}`; x.fillStyle = "rgba(240,238,232,0.55)";
       x.fillText(`t = ${ph.toFixed(1).padStart(4)} s of ${CYCLE}`, lx, h - ls * 0.8);
     },
     frame(now) {
       const dt = this.prev === null ? 0 : Math.min(0.1, now - this.prev); this.prev = now;
-      const before = this.sim; this.sim += dt * SPEEDS[this.speed];
+      const before = this.sim; if (!this.held) this.sim += dt * SPEEDS[this.speed];   // in hand, time goes only where it's pulled
       const S = window.RLSound && RLSound.live(NAME);
       if (S && this.sim > before) for (let k = 0; k < N; k++) {   // a soft note each time a bob reaches the right end of its swing
         if (Math.floor((FIRST + k) * this.sim / CYCLE) > Math.floor((FIRST + k) * before / CYCLE)) note(S, k);
@@ -83,12 +94,25 @@
       if (Math.floor(this.sim / CYCLE) > Math.floor(before / CYCLE) && window.RLAch) RLAch.unlock("instep");
       this.draw();
     },
-    still() { this.sim = CYCLE / 3; this.draw(); },
+    still() { this.held = null; this.sim = STILL; this.draw(); },
+    shape,
   };
+  // a click lets them go again. a sideways drag is time: the width of the window is half the minute
   window.addEventListener("pointerdown", (e) => {
     const r = document.documentElement;
     if (r.dataset.bg !== NAME || r.classList.contains("still") || e.target.closest("a,button,input,textarea,select,label,.scene-ctl,.panel,header")) return;
-    scene.sim = 0;
+    scene.grab = { id: e.pointerId, x: RLX(e), at: scene.sim };
+  });
+  window.addEventListener("pointermove", (e) => {
+    const g = scene.grab; if (!g || g.id !== e.pointerId) return;
+    if (document.documentElement.dataset.bg !== NAME) { scene.grab = scene.held = null; return; }
+    const d = RLX(e) - g.x; if (Math.abs(d) > 6) scene.held = g;
+    if (scene.held) scene.sim = Math.max(0, g.at + d / scene.w * CYCLE / 2);
+  }, { passive: true });
+  for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, (e) => {
+    const g = scene.grab; if (!g || g.id !== e.pointerId) return;
+    if (!scene.held && k === "pointerup" && document.documentElement.dataset.bg === NAME) scene.sim = 0;
+    scene.grab = scene.held = null;
   });
   // the control: time, bottom right, only on this background (sound is the header's switch)
   const ctl = document.createElement("div");

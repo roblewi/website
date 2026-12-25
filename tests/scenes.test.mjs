@@ -113,6 +113,17 @@ test("galton: a sideways drag tilts the board, and a click doesn't", async () =>
   assert.deepEqual(t.errors, []); await t.close();
 });
 
+test("pendulums: a sideways drag is time, a click starts over", async () => {
+  const t = await open(env, "/?bg=pendulums"); await settle(t.page, 600);
+  const at = () => t.page.evaluate(() => window.RLScenes.pendulums.sim), y = 300;
+  await t.page.mouse.move(40, y); await t.page.mouse.down(); const a = await at(); await t.page.mouse.move(240, y, { steps: 5 }); const b = await at();
+  assert.ok(b - a > 2, `${a} -> ${b}`); await settle(t.page, 300); assert.equal(await at(), b, "held still");
+  await t.page.mouse.move(2, y, { steps: 5 }); assert.ok(await at() < a); assert.ok(await at() >= 0);
+  await t.page.mouse.move(240, y); await t.page.mouse.up(); const c = await at(); await settle(t.page, 300); assert.ok(await at() > c && await at() < c + 1, "runs on from where it was left");
+  await t.page.mouse.click(40, y); assert.ok(await at() < 0.3);
+  assert.deepEqual(t.errors, []); await t.close();
+});
+
 test("the shutter: frames pile up brightest-first, the print saves, and it lets go when the scene changes", async () => {
   const t = await open(env, "/?bg=pendulums"); await settle(t.page, 700);
   const at = (f) => t.page.evaluate(f), state = () => at(() => window.RLShutter.state());
