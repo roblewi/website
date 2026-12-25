@@ -589,6 +589,39 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
   const SHINY = 0.01;
   const SEG = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
   const clusters = (s) => (SEG ? Array.from(SEG.segment(s), (x) => x.segment) : Array.from(s));
+  // the turn of the year, by the visitor's own clock. on december 31 two rows on the left count down to
+  // midnight: hours and minutes, then in the last hour minutes and seconds. at midnight every row turns
+  // over to a new year's greeting, and for the rest of january 1 some of the words are greetings too.
+  // a few belong to one side of midnight only: you say "guten rutsch" before it and not after
+  const EVE = [
+    ["guten rutsch", "german · 'good slide': said up to midnight, not after"],
+    ["с наступающим", "russian · s nastupáyushchim · 'happy oncoming': said while the new year is still on its way"],
+    ["よいお年を", "japanese · yoi otoshi o · 'have a good year': only said before it starts"],
+    ["hogmanay", "scots · the last day of the year, and the party"],
+  ], DAY = [
+    ["happy new year", "good until about the second week of january"],
+    ["с новым годом", "russian · s nóvym gódom · happy new year"],
+    ["あけましておめでとう", "japanese · akemashite omedetō · 'congratulations, it has opened': only said once it has"],
+    ["frohes neues jahr", "german · happy new year"],
+    ["bonne année", "french · happy new year"],
+    ["feliz año nuevo", "spanish · happy new year"],
+    ["feliz ano novo", "portuguese · happy new year"],
+    ["buon anno", "italian · happy new year"],
+    ["καλή χρονιά", "greek · kalí chroniá · a good year"],
+    ["blwyddyn newydd dda", "welsh · happy new year"],
+    ["bliadhna mhath ùr", "scottish gaelic · happy new year"],
+    ["lang may yer lum reek", "scots · 'long may your chimney smoke': may you never run out of fuel"],
+    ["gelukkig nieuwjaar", "dutch · happy new year"],
+    ["з новим роком", "ukrainian · z novým rókom · happy new year"],
+  ];
+  const turnOfYear = (now) => {
+    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    if (m === 11 && d === 31) return { eve: true, year: y + 1, left: Math.ceil((new Date(y + 1, 0, 1) - now) / 1000) };
+    return m === 0 && d === 1 ? { eve: false, year: y } : null;
+  };
+  const two = (n) => String(n).padStart(2, "0");
+  const clockFace = (s) => s >= 3600 ? two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) : two(Math.floor(s / 60)) + ":" + two(s % 60);
+  window.RLNewYear = { turnOfYear, clockFace, EVE, DAY };
   const FLAP = { tile: "#18171b", tileB: "#121115", flipping: "#24222a", ink: "rgba(240,236,226,0.78)", hot: "#ffb547", dim: "#77737c" };
   const flap = {
     accent: FLAP.hot,
@@ -599,8 +632,44 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       this.cols = Math.floor(w / (this.cw + 3)); this.rows = Math.floor(h / (this.ch + 8));
       this.grid = []; this.tex = []; this.shiny = [];
       for (let r = 0; r < this.rows; r++) { this.grid.push(this.blankRow()); this.tex.push(null); this.shiny.push(null); }
+      this.cr = -9; this.face = this.wave = null;
+      this.newYear(true);
       for (let r = 0; r < this.rows; r++) if (rnd() < 0.42) this.place(r, true);
       this.next = 0; this.lastTick = 0;
+    },
+    now() { return new Date(Date.now() + (this.skew || 0)); },
+    // the two rows that keep the year and the clock; cr is the first of them, or -9 when there's nothing to count
+    newYear(instant) {
+      const Y = this.ny = turnOfYear(this.now()), was = this.cr, still = document.documentElement.classList.contains("still");
+      this.cr = Y ? Math.max(0, Math.floor(this.rows * 0.42)) : -9;
+      if (this.cr !== was) {
+        this.face = null; this.wave = null;
+        if (!Y) return;
+        [...EVE, ...DAY].forEach(([k, g]) => window.RLGloss && RLGloss.add(k, g));
+        if (window.RLGloss) RLGloss.add(String(Y.year), "the year ahead");
+        for (let r = this.cr - 1; r < this.cr + 2; r++) if (this.tex[r]) { this.tex[r] = null; this.fill(r, "", 0, false, instant); }
+        if (this.tex[this.cr + 2] && this.tex[this.cr + 2].link != null) { this.tex[this.cr + 2] = null; this.fill(this.cr + 2, "", 0, false, instant); }
+        this.shiny[this.cr] = this.shiny[this.cr + 1] = null;
+        this.fill(this.cr, String(Y.year), 1, true, instant);
+      }
+      if (!Y) return;
+      const face = Y.eve && !still ? clockFace(Y.left) : "";       // a still board can't keep time, so it only says the year
+      if (face === this.face) return;
+      const midnight = this.face && !face; this.face = face;
+      this.fill(this.cr + 1, face, 1, true, instant);
+      if (!instant) this.grid[this.cr + 1].forEach((c) => { c.n = Math.min(c.n, face ? 3 : 9); });
+      if (midnight) {
+        this.wave = 0;
+        this.shiny[this.cr] = { born: null, off: 1, n: 4 };
+        if (window.RLAch && document.visibilityState === "visible" && document.documentElement.dataset.bg === "flap") RLAch.unlock("midnight");
+      }
+    },
+    kept(r) { return this.cr >= 0 && (r === this.cr || r === this.cr + 1); },
+    // the last moments of the year, for a link: ?bg=flap&at=midnight
+    open(s) {
+      if (s !== "midnight") return;
+      const n = new Date(), y = n.getFullYear(); this.skew = new Date(y + (n.getMonth() || n.getDate() > 1 ? 1 : 0), 0, 1) - n - 15500;
+      if (this.grid) this.newYear(false);
     },
     // a new window size: rebuild the board at the new tile size, carrying every word and formula that
     // still fits across (re-centered); rows that fall off the board are simply gone
@@ -610,6 +679,8 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       const cols = Math.floor(w / (cw + 3)), rows = Math.floor(h / (ch + 8));
       const old = this.grid, oldTex = this.tex, oc = this.cols, dr = Math.floor((rows - this.rows) / 2), k = (cw + 3) / (this.cw + 3);
       Object.assign(this, { x, w, h, cw, ch, cols, rows });
+      if (this.cr >= 0) for (const r of [this.cr, this.cr + 1]) if (old[r]) old[r] = old[r].map(() => ({ ch: " ", to: " ", n: 0, hot: false }));
+      this.cr = -9;                                      // the clock is set again below, where it belongs on the new board
       this.grid = []; this.tex = [];
       for (let r = 0; r < rows; r++) { this.grid.push(this.blankRow()); this.tex.push(null); }
       old.forEach((row, r) => {
@@ -622,17 +693,20 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         for (let j = 0; j < n; j++) old[r + j].forEach((c, i) => { if (i + d >= 0 && i + d < cols) this.grid[nr + j][i + d] = c; });
         if (T) { this.tex[nr] = { ...T, off: T.off + d, sc: T.sc * k }; if (n === 2) this.tex[nr + 1] = { link: nr }; }
       });
+      this.newYear(true);
     },
     blankRow() { const a = []; for (let c = 0; c < this.cols; c++) a.push({ ch: " ", to: " ", n: 0, hot: false }); return a; },
     place(r, instant, forced) {
+      if (this.kept(r)) return;
       if (this.tex[r] && this.tex[r].link != null) r = this.tex[r].link;          // a tall formula's second row: replace the formula
       if (this.tex[r] && this.tex[r].tall) { this.tex[r + 1] = null; this.fill(r + 1, "", 0, false, instant); }
       const onBoard = new Set(this.grid.map((row) => row.map((c) => c.to).join("").trim()));
       let word = "", off, hot = !!forced, M = null, pick = null;
-      if (!forced && texs().length && rnd() < 0.27) {
+      const greet = !forced && this.ny && (this.wave !== null || rnd() < 0.3) ? this.greeting(onBoard) : null;
+      if (!forced && !greet && texs().length && rnd() < 0.27) {
         // stacked formulas (fractions, sums) get two rows, so everything is drawn at a readable size.
         // a formula too wide for the board to show at a fair size waits for a wider one
-        const roomy = r + 1 < this.rows && !this.tex[r + 1], step = this.cw + 3;
+        const roomy = r + 1 < this.rows && !this.tex[r + 1] && !this.kept(r + 1), step = this.cw + 3;
         pick = DECK.draw("tex", (i) => {
           const m = i.M, tall = m.h >= 3.2; if (tall && !roomy) return false;
           const sc0 = (tall ? this.ch * 2 + 8 : this.ch) * 0.92 / Math.max(m.h, tall ? 4.6 : 2.2);
@@ -651,6 +725,7 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
         this.shiny[r] = null;
       } else {
         if (forced) { word = forced.slice(0, this.cols); SEEN.add(word); }
+        else if (greet) word = greet;
         else {
           const w = DECK.draw("words", (i) => i.n <= this.cols && !onBoard.has(i.k));   // whole words only on a narrow board
           word = w ? w.k : "";
@@ -665,6 +740,10 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       if (instant && this.tex[r]) this.tex[r].born = -10;
       if (instant && this.shiny[r]) this.shiny[r].born = -10;
     },
+    greeting(onBoard) {
+      const L = (this.ny.eve ? EVE : DAY).filter(([k]) => clusters(k).length <= this.cols && !onBoard.has(k));
+      return L.length ? L[(rnd() * L.length) | 0][0] : null;
+    },
     // one tile per grapheme cluster, so a devanagari syllable or an accented letter stays whole on its tile
     fill(r, word, off, hot, instant, isTex) {
       const g = clusters(word).slice(0, this.cols);
@@ -677,9 +756,15 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
       });
     },
     tick(t) {
-      if (t > this.next) { this.place((rnd() * this.rows) | 0, false); this.next = t + 2.2 + rnd() * 2.4; }
+      if (t > this.next && this.wave === null) { this.place((rnd() * this.rows) | 0, false); this.next = t + 2.2 + rnd() * 2.4; }
       if (t - this.lastTick < 1 / 11) return;              // flips at ~11 a second, not every frame
       this.lastTick = t;
+      this.newYear(false);
+      if (this.wave !== null) {                            // midnight runs outward from the year, a row each way at a time
+        this.wave++;
+        for (const r of [this.cr - this.wave, this.cr + 1 + this.wave]) if (r >= 0 && r < this.rows) { this.place(r, false); }
+        if (this.wave > this.rows) { this.wave = null; this.next = t + 6; }
+      }
       const pool = "abcdefghijklmnopqrstuvwxyzабвгдежзиклмнопрстуф0123456789";
       this.grid.forEach((row, r) => {
         let busy = false;
@@ -750,7 +835,7 @@ window.RLGutter = (w) => (document.documentElement.classList.contains("exploring
     say(word) {                                       // a word the visitor typed: flips onto a row near the middle
       if (!this.grid) return;
       const mid = this.rows / 2, rows = [...Array(this.rows).keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) + (rnd() - 0.5) * 3);
-      const r = rows.find((k) => !this.tex[k] && !this.grid[k].some((c) => c.n > 0)) ?? rows[0];
+      const r = rows.find((k) => !this.kept(k) && !this.tex[k] && !this.grid[k].some((c) => c.n > 0)) ?? rows.find((k) => !this.kept(k));
       this.place(r, document.documentElement.classList.contains("still"), word.toLowerCase());
       this.next = Math.max(this.next || 0, (this.lastTick || 0) + 4);
       if (document.documentElement.classList.contains("still")) this.draw(100);

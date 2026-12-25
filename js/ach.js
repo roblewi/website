@@ -18,6 +18,7 @@
     ["qed", "q.e.d.", "hover an equation.", "hovered an equation and got its name."],
     ["shiny", "shiny", "on flap, one word in a hundred is special. keep watching.", "saw a shiny word land on flap."],
     ["board", "departures", "on flap, a hundred different words.", "saw a hundred different words land on flap."],
+    ["midnight", "auld lang syne", "on flap, stay up on december 31.", "watched the board turn over to a new year."],
     ["keys", "rtfm", "a single key will tell you the rest.", "pressed ? for the keys."],
     ["still", "stillness", "make it all stop.", "turned the motion off."],
     ["rainbow", "no leprechauns here", "the name in the corner, nineteen times, quickly.", "clicked the name nineteen times."],

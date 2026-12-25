@@ -185,3 +185,41 @@ test("a link can carry which matrix, curve, or attractor, and a bad one is ignor
     const t = await open(env, "/?bg=" + u); await settle(t.page, 500); assert.deepEqual(t.errors, [], u); assert.ok(await sceneDrawn(t.page), u); await t.close();
   }
 });
+
+test("on new year's eve flap counts down, turns the year over, and keeps the two rows to itself", async () => {
+  const row = (p, d) => p.evaluate((d) => { const f = RLScenes.flap; return f.cr < 0 ? null : f.grid[f.cr + d].map((c) => c.to).join("").trim(); }, d);
+  const at = async (time, opts) => {
+    const t = await open(env, null, opts); await t.page.clock.install({ time: new Date(time) });
+    await t.page.goto(env.base + "/?bg=flap"); await t.page.waitForLoadState("load"); await settle(t.page, 700); return t;
+  };
+  let t = await at("2026-12-31T09:15:30");
+  assert.equal(await row(t.page, 0), "2027"); assert.match(await row(t.page, 1), /^14:4[34]$/);
+  await t.page.setViewportSize({ width: 900, height: 700 }); await settle(t.page, 500);
+  assert.equal(await row(t.page, 0), "2027"); assert.match(await row(t.page, 1), /^14:4[34]$/);
+  await t.page.evaluate(() => { for (let k = 0; k < 200; k++) RLScenes.flap.place(k % RLScenes.flap.rows, true); });
+  assert.equal(await row(t.page, 0), "2027", "a word landed on the clock");
+  assert.deepEqual(t.errors, []); await t.close();
+
+  t = await at("2026-12-31T23:59:56");
+  assert.match(await row(t.page, 1), /^00:0[1-4]$/);
+  await t.page.waitForFunction(() => RLScenes.flap.ny && !RLScenes.flap.ny.eve, null, { timeout: 9000 });
+  await settle(t.page, 5000);
+  assert.equal(await row(t.page, 0), "2027"); assert.equal(await row(t.page, 1), "");
+  const n = await t.page.evaluate(() => { const D = new Set(RLNewYear.DAY.map((d) => d[0])); return RLScenes.flap.grid.filter((r) => D.has(r.map((c) => c.to).join("").trim())).length; });
+  assert.ok(n >= 8, "only " + n + " greetings");
+  assert.ok(await t.page.evaluate(() => /midnight/.test(JSON.stringify(localStorage))), "no achievement");
+  assert.deepEqual(t.errors, []); await t.close();
+
+  t = await at("2026-12-30T23:59:50");
+  assert.equal(await row(t.page, 0), null); await t.close();
+});
+
+test("the year's clock: hours and minutes, then minutes and seconds, by the visitor's own midnight", async () => {
+  const t = await open(env, "/?bg=flap");
+  const got = await t.page.evaluate(() => {
+    const { turnOfYear: T, clockFace: F } = RLNewYear, d = (...a) => T(new Date(...a));
+    return [F(86400), F(3600), F(3599), F(61), F(1), d(2026, 11, 31, 0, 0, 0).left, d(2026, 11, 31, 23, 59, 59).left, d(2027, 0, 1, 0, 0, 0), d(2027, 0, 2), d(2026, 11, 30, 23, 59)];
+  });
+  assert.deepEqual(got, ["24:00", "01:00", "59:59", "01:01", "00:01", 86400, 1, { eve: false, year: 2027 }, null, null]);
+  await t.close();
+});
