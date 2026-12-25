@@ -613,6 +613,18 @@
         if (av && av.one && av !== rung && T - av.from >= 1000) { rung = av; S.bell(hz(45), { v: 0.025, d: 3, send: 0.6 }); }
       } };
     },
+    // domino: each step sets its new pairs down, higher the more there are, until they run into a patter,
+    // and a bell when the circle closes
+    domino(S, sc) {
+      const patter = S.hiss({ type: "bandpass", f: 2600, q: 0.8, send: 0.25 }); let n = 0;
+      return { frame() {
+        if (!sc.D) return;
+        const k = sc.n; if (k === n) { patter.set(2600, 0, 0.25); return; }
+        if (k > n) { if (k <= 30) S.knock(hz([57, 60, 62, 64, 67, 69][sc.D[0].T.made % 6]), { v: 0.02 }); else patter.set(2200 + 8 * k, 0.012, 0.05); }
+        if (k === sc.N && n) S.bell(hz(57), { v: 0.02, d: 3, send: 0.6 });
+        n = k;
+      } };
+    },
     // ruin: the ball going round the wheel each spin; a thud for each bust, a bell for each winner
     ruin(S) {
       let spin = null, ends = [];

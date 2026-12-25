@@ -379,10 +379,39 @@ test("sand: the straw needs one grain and a thousand topplings", () => {
   assert.ok(s.last.one && s.last.n >= 1000); assert.ok(s._env.unlocked.includes("straw"));
 });
 
+// ---------- domino ----------
+const DOMINO = ["js/scenes/domino.js"];
+const cover = (T) => { const c = new Map(); let k = 0; T.t.forEach((d, i) => { if (!d) return; k++; for (const j of [i, i + (d <= 2 ? 1 : T.S)]) c.set(j, (c.get(j) || 0) + 1); }); return { k, c }; };
+test("domino: every step is a tiling: each cell of the diamond covered once, and nothing outside it", () => {
+  const { tiling, step } = sceneOf("domino", DOMINO), T = tiling(40);
+  for (let n = 1; n <= 40; n++) {
+    step(T, n % 2 ? 0.5 : 0.9); const { k, c } = cover(T); assert.equal(k, n * (n + 1)); assert.equal(c.size, 2 * n * (n + 1));
+    for (const [i, m] of c) { assert.equal(m, 1); assert.ok(Math.abs(i % T.S + 0.5 - T.C) + Math.abs(Math.floor(i / T.S) + 0.5 - T.C) <= n); }
+  }
+});
+test("domino: with a fair coin the 64 tilings of order 3 come up equally often", () => {
+  const { tiling, step } = sceneOf("domino", DOMINO, { seed: 5 }), seen = new Map(), M = 19200;
+  for (let i = 0; i < M; i++) { const T = tiling(3); step(T, 0.5); step(T, 0.5); step(T, 0.5); const s = T.t.join(""); seen.set(s, (seen.get(s) || 0) + 1); }
+  assert.equal(seen.size, 64); const E = M / 64, chi = [...seen.values()].reduce((a, v) => a + (v - E) ** 2 / E, 0); assert.ok(chi < 103, `chi squared ${chi} on 63`);   // 1 in 1000
+});
+test("domino: outside the curve everything points one way, inside it doesn't, for both coins", () => {
+  const { tiling, step } = sceneOf("domino", DOMINO, { seed: 2 }), n = 120;
+  for (const p of [0.5, 0.75]) {
+    const T = tiling(n); for (let i = 0; i < n; i++) step(T, p); let out = 0, stray = 0; const mid = [0, 0, 0, 0, 0];
+    T.t.forEach((d, i) => {
+      if (!d) return; const x = (i % T.S + (d <= 2 ? 1 : 0.5) - T.C) / n, y = (Math.floor(i / T.S) + (d <= 2 ? 0.5 : 1) - T.C) / n, r = x * x / (1 - p) + y * y / p;
+      if (r < 0.25) mid[d]++;
+      // which corner a point outside the curve is in: the curve touches the side x + y = 1 at (1 − p, p)
+      if (r > 1.15) { out++; const top = Math.abs(y) / p > Math.abs(x) / (1 - p); if (d !== (top ? (y < 0 ? 1 : 2) : (x < 0 ? 3 : 4))) stray++; }
+    });
+    assert.ok(out > 1000); assert.ok(stray < out * 0.005, `${stray} of ${out}`); assert.ok(mid.slice(1).every((v) => v > 100), mid.join());
+  }
+});
+
 // ---------- every scene, animated and still, switched back and forth part way through ----------
 const SWEEP = [
   ["shuffle", SHUFFLE], ["pi", PI], ["ulam", ULAM], ["ruin", RUIN], ["anagram", ["js/scenes/anagram.js"]], ["verse", ["js/scenes/verse.js"]],
-  ["pendulums", ["js/scenes/pendulums.js"]], ["sand", ["js/scenes/sand.js"]], ["squares", ["js/scenes/queens.js", "js/scenes/tour.js", "js/scenes/squares.js"]],
+  ["pendulums", ["js/scenes/pendulums.js"]], ["sand", ["js/scenes/sand.js"]], ["domino", ["js/scenes/domino.js"]], ["squares", ["js/scenes/queens.js", "js/scenes/tour.js", "js/scenes/squares.js"]],
 ];
 for (const [name, files] of SWEEP) {
   test(`${name}: finite drawing and clean text through motion on, off, and on again`, () => {

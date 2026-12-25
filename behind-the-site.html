@@ -66,6 +66,7 @@
       <li><b>shuffle</b>: riffle shuffles modeled the way hands do them (gilbert–shannon–reeds), the rising sequences counted, then eight perfect faro shuffles that return the deck to new-deck order (<a href="https://github.com/roblewi/website/blob/main/js/scenes/shuffle.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/shuffle.js</code></a>).</li>
       <li><b>pi</b>: seven ways. buffon's needles (or noodles, bent at random: any curve crosses the seams as often on average as a straight needle of its length), archimedes' polygons, galperin's colliding blocks, coprime pairs drawn up to a million, a rolling wheel, the gauss–legendre agm in bigint arithmetic (the correct digits double each step), and the whole-number points inside a circle (<a href="https://github.com/roblewi/website/blob/main/js/scenes/pi.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/pi.js</code></a>).</li>
       <li><b>sand</b>: the abelian sandpile, every grain dropped on one spot. it also finds the board's identity element (six grains on every cell, toppled, subtracted from six, toppled again), then doubles it and lets it topple back to itself; the board is symmetric, so a quarter of it is enough (<a href="https://github.com/roblewi/website/blob/main/js/scenes/sand.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/sand.js</code></a>).</li>
+      <li><b>domino</b>: random domino tilings of a diamond, grown one order at a time: facing pairs come off, the rest step the way they point, and each hole gets a new pair on a coin toss. every tiling is equally likely with a fair coin, and nearly all of them freeze outside the same circle (<a href="https://github.com/roblewi/website/blob/main/js/scenes/domino.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/domino.js</code></a>).</li>
       <li><b>ruin</b>: sixty bankrolls on a single-zero wheel, the tally set against the gambler's-ruin formula (<a href="https://github.com/roblewi/website/blob/main/js/scenes/ruin.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/ruin.js</code></a>).</li>
       <li><b>earth</b>: the day/night terminator from the current time (solar declination and the equation of time), with the cities visitors have added. the globe is shaded pixel by pixel; while it turns or zooms a small image is shaded from cached view vectors and stretched, and the sharp one follows a few rows a frame (<a href="https://github.com/roblewi/website/blob/main/js/scenes/earth.js" target="_blank" rel="noopener noreferrer"><code>js/scenes/earth.js</code></a>).</li>
     </ul>
@@ -138,8 +139,8 @@
   <script src="js/melt.js?v=33"></script>
   <script src="js/gloss.js?v=7"></script>
   <script src="js/eggs.js?v=11"></script>
-  <script src="js/ach.js?v=32"></script>
-  <script src="js/sound.js?v=15"></script>
+  <script src="js/ach.js?v=33"></script>
+  <script src="js/sound.js?v=16"></script>
   <script src="/js/stats.js?v=3" defer></script>
 </body>
 </html>
