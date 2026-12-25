@@ -10,7 +10,7 @@
  *      frames this becomes a real (not faked) pixel sort that melts downwards.
  *   3. display: thermal (ironbow palette, line tearing).
  * The "bg:" button cycles these plus the 2D scenes in scenes.js and js/scenes/
- * (attractor is the default); the choice is kept in localStorage ("glitch-bg").
+ * (flap is the default); the choice is kept in localStorage ("glitch-bg").
  * Keys: b / shift+b cycle it, m toggles motion. Thermal also draws a camera
  * readout on a 2D overlay; clicking the background changes its palette.
  *
@@ -84,7 +84,7 @@
   }
   window.RLEnsureScene = ensure;
   if (askedBg && MODES.includes(askedBg)) RLStore.set("glitch-bg", askedBg);
-  let mode = Math.max(0, MODES.indexOf(RLStore.get("glitch-bg") || "attractor"));
+  let mode = Math.max(0, MODES.indexOf(RLStore.get("glitch-bg") || "flap"));
   const isGL = () => !!GL[MODES[mode]];
 
   // without WebGL only thermal is lost: the 2D scenes carry on. with neither, css shows a gradient

@@ -225,6 +225,7 @@ quine | a program that prints its own source code
 recursion | see recursion
 turing complete | able to compute anything a computer can
 halting problem | no program can decide whether every program halts (turing, 1936) | 2
+octahedral impostor | a flat card standing in for a distant 3d object, often a tree, its pre-rendered views laid out on an unfolded octahedron | 2
 busy beaver | the longest-running halting turing machine of a given size; bb(5) = 47,176,870 steps, settled in 2024 | 2
 lambda calculus | church's calculus of functions, the root of functional programming | 2
 incompleteness | gödel: a consistent system that can do arithmetic has true statements it can't prove
